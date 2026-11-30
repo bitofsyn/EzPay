@@ -81,6 +81,8 @@ logging:
 
 app:
   frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+  actuator:
+    scrape-token: ${ACTUATOR_SCRAPE_TOKEN:}
   jwt:
     # 운영에서는 반드시 외부 secret으로 주입한다. 32바이트 이상의 난수를 Base64로 인코딩한 값이어야 한다.
     secret-base64: ${JWT_SECRET_BASE64}

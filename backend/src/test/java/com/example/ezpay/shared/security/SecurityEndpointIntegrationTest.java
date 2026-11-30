@@ -110,10 +110,17 @@ class SecurityEndpointIntegrationTest {
         // 히스토그램 버킷은 최소 1건의 요청이 기록된 뒤에 노출된다.
         mockMvc.perform(get("/health")).andExpect(status().isOk());
 
-        mockMvc.perform(get("/actuator/prometheus"))
+        mockMvc.perform(get("/actuator/prometheus")
+                        .header("X-Prometheus-Scrape-Token", "test-prometheus-token"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("jvm_memory_used_bytes")))
                 .andExpect(content().string(containsString("hikaricp_connections_active")));
+    }
+
+    @Test
+    void prometheusRejectsMissingScrapeToken() throws Exception {
+        mockMvc.perform(get("/actuator/prometheus"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

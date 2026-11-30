@@ -24,14 +24,17 @@ public class SecurityConfig {
     private final JwtUtil jwtUtil;
     private final CustomUserDetailsService userDetailsService;
     private final List<String> allowedOriginPatterns;
+    private final PrometheusScrapeFilter prometheusScrapeFilter;
 
     public SecurityConfig(
             JwtUtil jwtUtil,
             CustomUserDetailsService userDetailsService,
+            PrometheusScrapeFilter prometheusScrapeFilter,
             @Value("${app.cors.allowed-origins:http://localhost:3000,http://127.0.0.1:3000}") String allowedOrigins
     ) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
+        this.prometheusScrapeFilter = prometheusScrapeFilter;
         this.allowedOriginPatterns = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim)
                 .filter(origin -> !origin.isEmpty())
@@ -57,8 +60,8 @@ public class SecurityConfig {
                         .requestMatchers("/health").permitAll()
                         // Actuator: 헬스 체크와 Prometheus 스크레이프만 인증 없이 허용하고,
                         // 그 밖의 엔드포인트는 노출되더라도 관리자만 접근할 수 있게 한다.
-                        .requestMatchers("/actuator/health", "/actuator/health/**",
-                                "/actuator/info", "/actuator/prometheus").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/prometheus").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/users/signup", "/users/login",
                                 "/users/find-email", "/users/oauth/*/login",
@@ -70,6 +73,7 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
+                .addFilterBefore(prometheusScrapeFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new JwtAuthenticationFilter(jwtUtil, userDetailsService), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
