@@ -26,6 +26,7 @@ class ApplicationYamlProfileTest {
         assertThat(local.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
         assertThat(local.getProperty("spring.jpa.show-sql")).isEqualTo(true);
         assertThat(local.getProperty("spring.sql.init.mode")).isEqualTo("always");
+        assertThat(local.getProperty("app.auth.cookie.secure")).isEqualTo("${AUTH_COOKIE_SECURE:false}");
         assertThat(Arrays.stream(local.getPropertyNames()))
                 .noneMatch(name -> name.startsWith("management.jpa") || name.startsWith("management.sql"));
     }

@@ -7,7 +7,8 @@ services:
     restart: always
     container_name: backend
     ports:
-      - "8081:8081"
+      # Cloudflare Tunnel/로컬 프록시만 원본 API에 접근하도록 호스트 외부 인터페이스에는 공개하지 않는다.
+      - "127.0.0.1:8081:8081"
     env_file:
       - backend/.env
     environment:

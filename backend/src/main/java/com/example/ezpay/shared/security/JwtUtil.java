@@ -3,6 +3,7 @@ package com.example.ezpay.shared.security;
 import com.example.ezpay.model.user.User;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -12,11 +13,24 @@ import java.util.Date;
 
 @Component
 public class JwtUtil {
-    private static final String SECRET_KEY = SecretKeyGenerator.createSecretKey();
     private static final long EXPIRATION_TIME = 1000L * 60 * 60 * 24 * 7; // 7일
 
-    private final Key key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(SECRET_KEY));
-    private final JwtParser parser = Jwts.parser().verifyWith((SecretKey) key).build();
+    private final Key key;
+    private final JwtParser parser;
+
+    public JwtUtil(@Value("${app.jwt.secret-base64}") String secretBase64) {
+        byte[] keyBytes;
+        try {
+            keyBytes = Base64.getDecoder().decode(secretBase64);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("JWT signing key must be valid Base64", e);
+        }
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException("JWT signing key must contain at least 32 bytes");
+        }
+        this.key = Keys.hmacShaKeyFor(keyBytes);
+        this.parser = Jwts.parser().verifyWith((SecretKey) key).build();
+    }
 
     // 1. JWT 생성 메서드
     public String generateToken(User user) {

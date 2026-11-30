@@ -117,6 +117,13 @@ class SynchronousTransferFlowE2ETest {
                                 """.formatted(email)))
                 .andExpect(status().isOk())
                 .andReturn();
+        assertThat(result.getResponse().getHeader("Set-Cookie"))
+                .contains("jwt=")
+                .contains("Path=/")
+                .contains("Max-Age=604800")
+                .contains("Secure")
+                .contains("HttpOnly")
+                .contains("SameSite=Strict");
         return read(result).path("data").path("token").asText();
     }
 

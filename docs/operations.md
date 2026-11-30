@@ -12,6 +12,8 @@
 
 비밀값을 포함하는 환경 파일은 저장소에서 제외됩니다. 실행 전에 다음 파일을 직접 생성합니다.
 
+JWT 서명 키는 `openssl rand -base64 32`처럼 암호학적 난수 생성기로 한 번 생성하고, 재시작·재배포 시에도 같은 값을 유지합니다. 생성한 값은 문서나 저장소에 기록하지 않습니다.
+
 `backend/.env`
 
 ```env
@@ -19,6 +21,7 @@ SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/ezpay
 SPRING_DATASOURCE_USERNAME=postgres
 SPRING_DATASOURCE_PASSWORD=your-password
 SPRING_PROFILES_ACTIVE=local
+JWT_SECRET_BASE64=replace-with-base64-encoded-32-byte-or-longer-random-key
 SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
 SMTP_USERNAME=your-email@gmail.com
 SMTP_PASSWORD=your-app-password
@@ -73,6 +76,9 @@ LM_STUDIO_MODEL=local-model
 | `SPRING_DATASOURCE_URL` | PostgreSQL 연결 주소 | 로컬 PostgreSQL |
 | `SPRING_DATASOURCE_USERNAME` | 데이터베이스 사용자 | `postgres` |
 | `SPRING_DATASOURCE_PASSWORD` | 데이터베이스 비밀번호 | 로컬 개발값 |
+| `JWT_SECRET_BASE64` | JWT 서명 키. 32바이트 이상의 난수를 Base64로 인코딩해 외부 secret으로 주입하며, 모든 backend 인스턴스와 재배포에서 동일하게 유지합니다 | 필수 |
+| `AUTH_COOKIE_SECURE` | JWT 쿠키의 Secure 속성. HTTPS 운영에서는 반드시 `true` | `true` (`local`은 `false`) |
+| `AUTH_COOKIE_SAME_SITE` | JWT 쿠키의 SameSite 속성. CSRF 보호 도입 전에는 `Strict` 유지 | `Strict` |
 | `EZPAY_KAFKA_ENABLED` | Kafka 사용 여부. `true`면 송금을 Kafka로 비동기 처리하고, `false`면 요청 안에서 바로 처리합니다(공개 배포) | `false` |
 | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | Kafka 연결 주소 | `localhost:9092` |
 | `SMTP_USERNAME` | 비밀번호 재설정 메일 발신 계정 | 필수 |

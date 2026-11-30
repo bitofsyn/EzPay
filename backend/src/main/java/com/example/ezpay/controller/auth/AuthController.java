@@ -5,12 +5,13 @@ import com.example.ezpay.modules.auth.api.facade.AuthFacade;
 import com.example.ezpay.modules.systemlog.service.SystemLogger;
 import com.example.ezpay.shared.common.dto.CommonResponse;
 import com.example.ezpay.shared.common.enums.AuthProvider;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,6 +26,12 @@ public class AuthController {
 
     private final AuthFacade authFacade;
     private final SystemLogger systemLogger;
+
+    @org.springframework.beans.factory.annotation.Value("${app.auth.cookie.secure:true}")
+    private boolean cookieSecure;
+
+    @org.springframework.beans.factory.annotation.Value("${app.auth.cookie.same-site:Strict}")
+    private String cookieSameSite;
 
     /**
      * 회원가입
@@ -96,12 +103,14 @@ public class AuthController {
 
     // JWT를 httpOnly 쿠키로 세팅 (일반/소셜 로그인 공통)
     private void addJwtCookie(HttpServletResponse httpResponse, String token) {
-        Cookie jwtCookie = new Cookie("jwt", token);
-        jwtCookie.setHttpOnly(true);
-        jwtCookie.setSecure(false); // 개발 환경에서는 false, 프로덕션에서는 true
-        jwtCookie.setPath("/");
-        jwtCookie.setMaxAge(7 * 24 * 60 * 60); // 7일
-        httpResponse.addCookie(jwtCookie);
+        ResponseCookie jwtCookie = ResponseCookie.from("jwt", token)
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .sameSite(cookieSameSite)
+                .path("/")
+                .maxAge(7 * 24 * 60 * 60)
+                .build();
+        httpResponse.addHeader(HttpHeaders.SET_COOKIE, jwtCookie.toString());
     }
 
     /**
@@ -110,12 +119,14 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<CommonResponse<Void>> logout(HttpServletResponse httpResponse) {
         // JWT 쿠키 삭제
-        Cookie jwtCookie = new Cookie("jwt", null);
-        jwtCookie.setHttpOnly(true);
-        jwtCookie.setSecure(false);
-        jwtCookie.setPath("/");
-        jwtCookie.setMaxAge(0); // 즉시 만료
-        httpResponse.addCookie(jwtCookie);
+        ResponseCookie jwtCookie = ResponseCookie.from("jwt", "")
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .sameSite(cookieSameSite)
+                .path("/")
+                .maxAge(0)
+                .build();
+        httpResponse.addHeader(HttpHeaders.SET_COOKIE, jwtCookie.toString());
 
         // 시스템 로그: 로그아웃(INFO). JWT 필터가 세팅한 인증 주체(email)를 읽어 기록한다.
         systemLogger.info(LOG_SERVICE, "로그아웃: " + currentUser());

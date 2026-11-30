@@ -81,6 +81,14 @@ logging:
 
 app:
   frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+  jwt:
+    # 운영에서는 반드시 외부 secret으로 주입한다. 32바이트 이상의 난수를 Base64로 인코딩한 값이어야 한다.
+    secret-base64: ${JWT_SECRET_BASE64}
+  auth:
+    cookie:
+      secure: ${AUTH_COOKIE_SECURE:true}
+      # 현재 인증의 공식 경로는 Authorization bearer header다. CSRF 보호 도입 전에는 cross-site 쿠키를 허용하지 않는다.
+      same-site: ${AUTH_COOKIE_SAME_SITE:Strict}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}
 
@@ -185,6 +193,11 @@ spring:
   sql:
     init:
       mode: always
+
+app:
+  auth:
+    cookie:
+      secure: ${AUTH_COOKIE_SECURE:false}
 
 # 로컬 개발(gradle bootRun)에서는 모니터링 스택이 바로 수집할 수 있도록 prometheus 엔드포인트를 연다.
 management:
