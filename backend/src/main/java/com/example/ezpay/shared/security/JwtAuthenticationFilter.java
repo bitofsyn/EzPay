@@ -51,7 +51,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private String getJwtFromRequest(HttpServletRequest request) {
-        // 1. 먼저 쿠키에서 JWT 확인 (우선순위)
+        // 1. 명시적인 Authorization 헤더를 우선한다. 만료된 호환 쿠키가 최신 헤더 토큰을 가리지 않게 한다.
+        String bearerToken = request.getHeader("Authorization");
+        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
+            return bearerToken.substring(7);
+        }
+
+        // 2. 헤더가 없으면 기존 JWT 쿠키 확인 (하위 호환성)
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             for (Cookie cookie : cookies) {
@@ -59,12 +65,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     return cookie.getValue();
                 }
             }
-        }
-
-        // 2. 쿠키에 없으면 Authorization 헤더에서 확인 (하위 호환성)
-        String bearerToken = request.getHeader("Authorization");
-        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
-            return bearerToken.substring(7);
         }
 
         // 3. SSE(EventSource)/WebSocket은 브라우저 제약으로 헤더를 실을 수 없어 쿼리 파라미터(?token=)로 전달받는다.

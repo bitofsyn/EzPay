@@ -108,7 +108,8 @@ public class OAuthServiceImpl implements OAuthService {
                 user.getUserId(),
                 user.getEmail(),
                 user.getName(),
-                user.getRole()
+                user.getRole(),
+                null
         );
     }
 

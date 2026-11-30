@@ -44,6 +44,8 @@ public class SecurityConfig {
                 .cors(cors -> {})  // (1) 먼저 CORS 적용
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, cause) ->
+                        response.sendError(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
                         // SSE 타임아웃/연결 종료 시 컨테이너가 ASYNC·ERROR 디스패치로 재진입한다.
                         // JwtAuthenticationFilter(OncePerRequestFilter)는 이 디스패치를 건너뛰고 STATELESS라
@@ -59,7 +61,8 @@ public class SecurityConfig {
                                 "/actuator/info", "/actuator/prometheus").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/users/signup", "/users/login",
-                                "/users/find-email", "/users/oauth/*/login").permitAll()
+                                "/users/find-email", "/users/oauth/*/login",
+                                "/users/token/refresh", "/users/logout").permitAll()
                         .requestMatchers("/password-reset/**").permitAll()
                         // SSE(EventSource)/WebSocket은 헤더 대신 쿼리 파라미터(?token=)로 JWT를 전달받아 인증한다.
                         // (JwtAuthenticationFilter가 token 파라미터를 인식) → 관리자만 실시간 스트림 구독 가능.

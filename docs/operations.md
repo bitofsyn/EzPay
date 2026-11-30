@@ -77,8 +77,12 @@ LM_STUDIO_MODEL=local-model
 | `SPRING_DATASOURCE_USERNAME` | 데이터베이스 사용자 | `postgres` |
 | `SPRING_DATASOURCE_PASSWORD` | 데이터베이스 비밀번호 | 로컬 개발값 |
 | `JWT_SECRET_BASE64` | JWT 서명 키. 32바이트 이상의 난수를 Base64로 인코딩해 외부 secret으로 주입하며, 모든 backend 인스턴스와 재배포에서 동일하게 유지합니다 | 필수 |
+| `JWT_ACCESS_TOKEN_SECONDS` | Access Token 유효시간(초) | `900` |
+| `REFRESH_TOKEN_LIFETIME_DAYS` | 회전형 Refresh Token 유효기간(일) | `14` |
 | `AUTH_COOKIE_SECURE` | JWT 쿠키의 Secure 속성. HTTPS 운영에서는 반드시 `true` | `true` (`local`은 `false`) |
 | `AUTH_COOKIE_SAME_SITE` | JWT 쿠키의 SameSite 속성. CSRF 보호 도입 전에는 `Strict` 유지 | `Strict` |
+| `REFRESH_COOKIE_SECURE` | HttpOnly Refresh Token 쿠키의 Secure 속성 | `true` (`local`은 `false`) |
+| `REFRESH_COOKIE_SAME_SITE` | 프론트와 API가 서로 다른 사이트인 운영 환경의 Refresh Token 쿠키 정책 | `None` (`local`은 `Lax`) |
 | `EZPAY_KAFKA_ENABLED` | Kafka 사용 여부. `true`면 송금을 Kafka로 비동기 처리하고, `false`면 요청 안에서 바로 처리합니다(공개 배포) | `false` |
 | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | Kafka 연결 주소 | `localhost:9092` |
 | `SMTP_USERNAME` | 비밀번호 재설정 메일 발신 계정 | 필수 |

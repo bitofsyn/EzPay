@@ -52,7 +52,7 @@ class SecurityEndpointIntegrationTest {
     @Test
     void userProfileRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/users/me"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -79,7 +79,7 @@ class SecurityEndpointIntegrationTest {
     @Test
     void anonymousCannotOpenAdminStream() throws Exception {
         mockMvc.perform(get("/admin/stream/tps-metrics"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -126,8 +126,8 @@ class SecurityEndpointIntegrationTest {
     @Test
     void otherActuatorEndpointsAreNotPublic() throws Exception {
         mockMvc.perform(get("/actuator/metrics"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/actuator/env"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }

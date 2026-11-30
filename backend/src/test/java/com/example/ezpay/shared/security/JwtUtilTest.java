@@ -14,8 +14,8 @@ class JwtUtilTest {
 
     @Test
     void tokenRemainsValidAfterJwtUtilIsRecreatedWithSameKey() {
-        JwtUtil issuer = new JwtUtil(KEY);
-        JwtUtil afterRestart = new JwtUtil(KEY);
+        JwtUtil issuer = new JwtUtil(KEY, 900);
+        JwtUtil afterRestart = new JwtUtil(KEY, 900);
 
         String token = issuer.generateToken(user());
 
@@ -27,16 +27,16 @@ class JwtUtilTest {
     void tokenIsRejectedByDifferentKey() {
         byte[] otherKey = new byte[32];
         otherKey[0] = 1;
-        String token = new JwtUtil(KEY).generateToken(user());
+        String token = new JwtUtil(KEY, 900).generateToken(user());
 
-        assertFalse(new JwtUtil(Base64.getEncoder().encodeToString(otherKey)).validateToken(token));
+        assertFalse(new JwtUtil(Base64.getEncoder().encodeToString(otherKey), 900).validateToken(token));
     }
 
     @Test
     void invalidOrShortKeyFailsFast() {
-        assertThrows(IllegalStateException.class, () -> new JwtUtil("not-base64"));
+        assertThrows(IllegalStateException.class, () -> new JwtUtil("not-base64", 900));
         assertThrows(IllegalStateException.class,
-                () -> new JwtUtil(Base64.getEncoder().encodeToString(new byte[16])));
+                () -> new JwtUtil(Base64.getEncoder().encodeToString(new byte[16]), 900));
     }
 
     private User user() {

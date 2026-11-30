@@ -6,7 +6,7 @@ import { login } from "../api/UserAPI";
 import { loginSchema } from "../validations/authSchemas";
 import { LoginFormData } from "../types";
 import { handleApiError } from "../utils/errorHandler";
-import { saveUserData, saveToken } from "../utils/storage";
+import { saveCsrfToken, saveUserData, saveToken } from "../utils/storage";
 import { redirectToProvider } from "../utils/oauth";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -374,6 +374,9 @@ function LoginForm() {
 
         if (res.data.token) {
           saveToken(res.data.token, keepLogin);
+        }
+        if (res.data.csrfToken) {
+          saveCsrfToken(res.data.csrfToken, keepLogin);
         }
         saveUserData(
           { userId: res.data.userId, email: res.data.email, name: res.data.name, role: userRole },

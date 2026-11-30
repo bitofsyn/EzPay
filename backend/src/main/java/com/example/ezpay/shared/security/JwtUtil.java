@@ -10,15 +10,18 @@ import javax.crypto.SecretKey;
 import java.security.Key;
 import java.util.Base64;
 import java.util.Date;
+import java.util.UUID;
 
 @Component
 public class JwtUtil {
-    private static final long EXPIRATION_TIME = 1000L * 60 * 60 * 24 * 7; // 7일
-
     private final Key key;
     private final JwtParser parser;
+    private final long accessTokenMillis;
 
-    public JwtUtil(@Value("${app.jwt.secret-base64}") String secretBase64) {
+    public JwtUtil(
+            @Value("${app.jwt.secret-base64}") String secretBase64,
+            @Value("${app.jwt.access-token-seconds:900}") long accessTokenSeconds
+    ) {
         byte[] keyBytes;
         try {
             keyBytes = Base64.getDecoder().decode(secretBase64);
@@ -30,17 +33,23 @@ public class JwtUtil {
         }
         this.key = Keys.hmacShaKeyFor(keyBytes);
         this.parser = Jwts.parser().verifyWith((SecretKey) key).build();
+        if (accessTokenSeconds <= 0) {
+            throw new IllegalStateException("JWT access token lifetime must be positive");
+        }
+        this.accessTokenMillis = accessTokenSeconds * 1000L;
     }
 
     // 1. JWT 생성 메서드
     public String generateToken(User user) {
         Date now = new Date();
-        Date expiryDate = new Date(now.getTime() + EXPIRATION_TIME);
+        Date expiryDate = new Date(now.getTime() + accessTokenMillis);
 
         return Jwts.builder()
                 .subject(user.getEmail())
+                .id(UUID.randomUUID().toString())
                 .claim("userId", user.getUserId())
                 .claim("role", user.getRole().name())
+                .claim("tokenType", "access")
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(key)

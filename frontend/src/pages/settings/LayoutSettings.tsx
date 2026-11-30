@@ -27,6 +27,7 @@ import {
   getNotificationSettings,
   getTransferLimit,
   getUserInfo,
+  logout,
   setMainAccount,
   updateNotificationSetting,
   updatePassword,
@@ -358,7 +359,8 @@ const LayoutSettings = () => {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await logout(); } catch { /* 로컬 세션은 항상 종료한다. */ }
     clearUserData();
     navigate("/login");
   };

@@ -2,6 +2,7 @@ package com.example.ezpay.controller.auth;
 
 import com.example.ezpay.modules.auth.api.dto.*;
 import com.example.ezpay.modules.auth.api.facade.AuthFacade;
+import com.example.ezpay.modules.auth.internal.service.RefreshTokenService;
 import com.example.ezpay.modules.systemlog.service.SystemLogger;
 import com.example.ezpay.shared.common.dto.CommonResponse;
 import com.example.ezpay.shared.common.enums.AuthProvider;
@@ -26,12 +27,22 @@ public class AuthController {
 
     private final AuthFacade authFacade;
     private final SystemLogger systemLogger;
+    private final RefreshTokenService refreshTokenService;
 
     @org.springframework.beans.factory.annotation.Value("${app.auth.cookie.secure:true}")
     private boolean cookieSecure;
 
     @org.springframework.beans.factory.annotation.Value("${app.auth.cookie.same-site:Strict}")
     private String cookieSameSite;
+
+    @org.springframework.beans.factory.annotation.Value("${app.auth.refresh-token.cookie-secure:true}")
+    private boolean refreshCookieSecure;
+
+    @org.springframework.beans.factory.annotation.Value("${app.auth.refresh-token.cookie-same-site:None}")
+    private String refreshCookieSameSite;
+
+    @org.springframework.beans.factory.annotation.Value("${app.auth.refresh-token.lifetime-days:14}")
+    private long refreshLifetimeDays;
 
     /**
      * 회원가입
@@ -55,10 +66,13 @@ public class AuthController {
         String ip = extractClientIp(httpRequest);
         String device = parseDeviceInfo(httpRequest);
 
-        LoginResponse response = authFacade.login(request, ip, device);
+        LoginResponse authenticated = authFacade.login(request, ip, device);
+        RefreshSession session = refreshTokenService.issueForEmail(authenticated.getEmail());
+        LoginResponse response = session.loginResponse();
 
         // JWT를 httpOnly 쿠키로 설정
         addJwtCookie(httpResponse, response.getToken());
+        addRefreshCookie(httpResponse, session.refreshToken());
 
         return ResponseEntity.ok(new CommonResponse<>("success", response, "로그인 성공"));
     }
@@ -80,10 +94,13 @@ public class AuthController {
         String ip = extractClientIp(httpRequest);
         String device = parseDeviceInfo(httpRequest);
 
-        LoginResponse response = authFacade.oauthLogin(authProvider, request, ip, device);
+        LoginResponse authenticated = authFacade.oauthLogin(authProvider, request, ip, device);
+        RefreshSession session = refreshTokenService.issueForEmail(authenticated.getEmail());
+        LoginResponse response = session.loginResponse();
 
         // 일반 로그인과 동일하게 JWT 쿠키 설정
         addJwtCookie(httpResponse, response.getToken());
+        addRefreshCookie(httpResponse, session.refreshToken());
 
         return ResponseEntity.ok(new CommonResponse<>("success", response, "소셜 로그인 성공"));
     }
@@ -108,16 +125,52 @@ public class AuthController {
                 .secure(cookieSecure)
                 .sameSite(cookieSameSite)
                 .path("/")
-                .maxAge(7 * 24 * 60 * 60)
+                .maxAge(15 * 60)
                 .build();
         httpResponse.addHeader(HttpHeaders.SET_COOKIE, jwtCookie.toString());
+    }
+
+    private void addRefreshCookie(HttpServletResponse response, String token) {
+        ResponseCookie cookie = ResponseCookie.from("refresh_token", token)
+                .httpOnly(true)
+                .secure(refreshCookieSecure)
+                .sameSite(refreshCookieSameSite)
+                .path("/users")
+                .maxAge(refreshLifetimeDays * 24 * 60 * 60)
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+
+    private void clearRefreshCookie(HttpServletResponse response) {
+        ResponseCookie cookie = ResponseCookie.from("refresh_token", "")
+                .httpOnly(true)
+                .secure(refreshCookieSecure)
+                .sameSite(refreshCookieSameSite)
+                .path("/users")
+                .maxAge(0)
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+
+    @PostMapping("/token/refresh")
+    public ResponseEntity<CommonResponse<LoginResponse>> refresh(
+            @CookieValue(name = "refresh_token", required = false) String refreshToken,
+            @RequestHeader(name = "X-CSRF-Token", required = false) String csrfToken,
+            HttpServletResponse response) {
+        RefreshSession session = refreshTokenService.rotate(refreshToken, csrfToken);
+        addRefreshCookie(response, session.refreshToken());
+        return ResponseEntity.ok(new CommonResponse<>("success", session.loginResponse(), "토큰 갱신 성공"));
     }
 
     /**
      * 로그아웃
      */
     @PostMapping("/logout")
-    public ResponseEntity<CommonResponse<Void>> logout(HttpServletResponse httpResponse) {
+    public ResponseEntity<CommonResponse<Void>> logout(
+            @CookieValue(name = "refresh_token", required = false) String refreshToken,
+            @RequestHeader(name = "X-CSRF-Token", required = false) String csrfToken,
+            HttpServletResponse httpResponse) {
+        refreshTokenService.revoke(refreshToken, csrfToken);
         // JWT 쿠키 삭제
         ResponseCookie jwtCookie = ResponseCookie.from("jwt", "")
                 .httpOnly(true)
@@ -127,6 +180,7 @@ public class AuthController {
                 .maxAge(0)
                 .build();
         httpResponse.addHeader(HttpHeaders.SET_COOKIE, jwtCookie.toString());
+        clearRefreshCookie(httpResponse);
 
         // 시스템 로그: 로그아웃(INFO). JWT 필터가 세팅한 인증 주체(email)를 읽어 기록한다.
         systemLogger.info(LOG_SERVICE, "로그아웃: " + currentUser());

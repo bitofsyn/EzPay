@@ -124,7 +124,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 user.getUserId(),
                 user.getEmail(),
                 user.getName(),
-                user.getRole()
+                user.getRole(),
+                null
         );
     }
 

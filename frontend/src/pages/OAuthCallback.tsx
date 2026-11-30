@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { oauthLogin } from "../api/UserAPI";
 import { consumeState, getRedirectUri, OAuthProvider } from "../utils/oauth";
-import { saveUserData, saveToken } from "../utils/storage";
+import { saveCsrfToken, saveUserData, saveToken } from "../utils/storage";
 import { handleApiError } from "../utils/errorHandler";
 
 const PROVIDER_LABEL: Record<OAuthProvider, string> = {
@@ -73,6 +73,9 @@ const OAuthCallback: React.FC = () => {
           // 소셜 로그인은 세션 유지(브라우저 종료 시까지) 기준으로 저장
           if (res.data.token) {
             saveToken(res.data.token, true);
+          }
+          if (res.data.csrfToken) {
+            saveCsrfToken(res.data.csrfToken, true);
           }
           saveUserData(
             {

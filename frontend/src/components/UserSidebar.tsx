@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { clearUserData, getUserData } from "../utils/storage";
+import { logout } from "../api/UserAPI";
 
 const navItems = [
   { label: "대시보드", icon: LayoutDashboard, path: "/dashboard" },
@@ -52,7 +53,8 @@ const UserSidebar: React.FC<UserSidebarProps> = ({ unreadCount = 0 }) => {
     };
   }, [mobileOpen]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await logout(); } catch { /* 로컬 세션은 항상 종료한다. */ }
     clearUserData();
     navigate("/login");
   };

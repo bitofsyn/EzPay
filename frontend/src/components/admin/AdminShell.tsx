@@ -16,6 +16,7 @@ import {
 } from "react-icons/fi";
 import { disableAdminPreview, hasAdminPreview } from "../../utils/adminView";
 import { clearUserData, getUserData } from "../../utils/storage";
+import { logout } from "../../api/UserAPI";
 
 const todayLabel = new Date().toLocaleDateString("ko-KR", {
   year: "numeric",
@@ -50,7 +51,8 @@ const AdminShell = ({ title, description, children, actions }: AdminShellProps) 
 
   const unreadCount = useMemo(() => 3, []);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await logout(); } catch { /* 로컬 세션은 항상 종료한다. */ }
     disableAdminPreview();
     clearUserData();
     localStorage.removeItem("accessToken");

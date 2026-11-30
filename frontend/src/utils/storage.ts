@@ -65,7 +65,17 @@ export const clearUserData = (): void => {
   localStorage.removeItem('userToken');
   sessionStorage.removeItem('user');
   sessionStorage.removeItem('userToken');
+  localStorage.removeItem('csrfToken');
+  sessionStorage.removeItem('csrfToken');
 };
+
+export const saveCsrfToken = (token: string, keepLogin: boolean = false): void => {
+  const storage = keepLogin ? localStorage : sessionStorage;
+  storage.setItem('csrfToken', token);
+};
+
+export const getCsrfToken = (): string | null =>
+  localStorage.getItem('csrfToken') || sessionStorage.getItem('csrfToken');
 
 /**
  * 토큰 저장

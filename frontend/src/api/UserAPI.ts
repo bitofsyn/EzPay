@@ -23,7 +23,7 @@ export const signup = async (formData: SignupFormData): Promise<ApiResponse<User
 };
 
 // 로그인(Login) - 응답: { status, data: { userId, email, name, role, token } }
-export const login = async (userData: LoginFormData): Promise<ApiResponse<{ userId: number; email: string; name: string; role: 'USER' | 'ADMIN'; token: string | null }>> => {
+export const login = async (userData: LoginFormData): Promise<ApiResponse<{ userId: number; email: string; name: string; role: 'USER' | 'ADMIN'; token: string | null; csrfToken: string | null }>> => {
     const res = await api.post("/users/login", userData);
     return res.data;
 };
@@ -32,9 +32,14 @@ export const login = async (userData: LoginFormData): Promise<ApiResponse<{ user
 export const oauthLogin = async (
     provider: 'kakao' | 'naver',
     payload: { code: string; state?: string | null; redirectUri: string }
-): Promise<ApiResponse<{ userId: number; email: string; name: string; role: 'USER' | 'ADMIN'; token: string | null }>> => {
+): Promise<ApiResponse<{ userId: number; email: string; name: string; role: 'USER' | 'ADMIN'; token: string | null; csrfToken: string | null }>> => {
     const res = await api.post(`/users/oauth/${provider}/login`, payload);
     return res.data;
+};
+
+export const logout = async (): Promise<void> => {
+    const { getCsrfToken } = await import("../utils/storage");
+    await api.post("/users/logout", {}, { headers: { "X-CSRF-Token": getCsrfToken() || "" } });
 };
 
 // 비밀번호 변경 (Settings)

@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
+import jakarta.servlet.http.Cookie;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -39,6 +40,44 @@ class SynchronousTransferFlowE2ETest {
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
+
+    @Test
+    void rotatesRefreshTokenAndRejectsReuse() throws Exception {
+        register("refresh-user@ezpay.test", "갱신사용자", "010-7777-7777");
+        MvcResult login = mockMvc.perform(post("/users/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "refresh-user@ezpay.test", "password": "Password1!"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie refreshCookie = login.getResponse().getCookie("refresh_token");
+        String csrfToken = read(login).path("data").path("csrfToken").asText();
+        String firstAccessToken = read(login).path("data").path("token").asText();
+        assertThat(refreshCookie).isNotNull();
+
+        MvcResult refreshed = mockMvc.perform(post("/users/token/refresh")
+                        .cookie(refreshCookie)
+                        .header("X-CSRF-Token", csrfToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(read(refreshed).path("data").path("token").asText()).isNotEqualTo(firstAccessToken);
+        String nextCsrfToken = read(refreshed).path("data").path("csrfToken").asText();
+        Cookie nextRefreshCookie = refreshed.getResponse().getCookie("refresh_token");
+        assertThat(nextCsrfToken).isNotEqualTo(csrfToken);
+        assertThat(nextRefreshCookie).isNotNull();
+
+        mockMvc.perform(post("/users/token/refresh")
+                        .cookie(refreshCookie)
+                        .header("X-CSRF-Token", csrfToken))
+                .andExpect(status().isUnauthorized());
+
+        // 이전 토큰 재사용이 감지되면 같은 세션 계열의 최신 토큰도 폐기한다.
+        mockMvc.perform(post("/users/token/refresh")
+                        .cookie(nextRefreshCookie)
+                        .header("X-CSRF-Token", nextCsrfToken))
+                .andExpect(status().isUnauthorized());
+    }
 
     @Test
     void completesTransferWithinTheRequestWhenKafkaIsDisabled() throws Exception {
@@ -117,13 +156,19 @@ class SynchronousTransferFlowE2ETest {
                                 """.formatted(email)))
                 .andExpect(status().isOk())
                 .andReturn();
-        assertThat(result.getResponse().getHeader("Set-Cookie"))
+        assertThat(result.getResponse().getHeaders("Set-Cookie").get(0))
                 .contains("jwt=")
                 .contains("Path=/")
-                .contains("Max-Age=604800")
+                .contains("Max-Age=900")
                 .contains("Secure")
                 .contains("HttpOnly")
                 .contains("SameSite=Strict");
+        assertThat(result.getResponse().getHeaders("Set-Cookie").get(1))
+                .contains("refresh_token=")
+                .contains("Path=/users")
+                .contains("Secure")
+                .contains("HttpOnly")
+                .contains("SameSite=None");
         return read(result).path("data").path("token").asText();
     }
 
