@@ -65,6 +65,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/users/signup", "/users/login",
                                 "/users/find-email", "/users/oauth/*/login",
+                                "/users/oauth/*/prepare",
                                 "/users/token/refresh", "/users/logout").permitAll()
                         .requestMatchers("/password-reset/**").permitAll()
                         // SSE(EventSource)/WebSocket은 헤더 대신 쿼리 파라미터(?token=)로 JWT를 전달받아 인증한다.

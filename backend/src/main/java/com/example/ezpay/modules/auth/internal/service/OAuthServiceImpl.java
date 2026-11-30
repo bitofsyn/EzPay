@@ -57,6 +57,7 @@ public class OAuthServiceImpl implements OAuthService {
     private final UserFacade userFacade;
     private final SystemLogger systemLogger;
     private final List<OAuthClient> oauthClients;
+    private final OAuthStateService oauthStateService;
 
     private static final String LOG_SERVICE = "AuthService";
 
@@ -82,9 +83,10 @@ public class OAuthServiceImpl implements OAuthService {
     @Override
     @Transactional
     public LoginResponse login(AuthProvider provider, OAuthLoginRequest request, String ipAddress, String deviceInfo) {
+        oauthStateService.consume(provider, request.getState(), request.getRedirectUri());
         // 1) 제공자에서 사용자 정보 조회 (실패 시 OAuthAuthenticationException)
         OAuthUserInfo info = clientFor(provider)
-                .fetchUserInfo(request.getCode(), request.getRedirectUri(), request.getState());
+                .fetchUserInfo(request.getCode(), request.getRedirectUri(), request.getState(), request.getCodeVerifier());
 
         // 2) 회원 식별 또는 생성
         User user = resolveUser(provider, info);

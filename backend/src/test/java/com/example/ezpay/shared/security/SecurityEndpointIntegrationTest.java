@@ -24,6 +24,10 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.example.ezpay.modules.auth.internal.service.OAuthStateService;
+import com.example.ezpay.shared.common.enums.AuthProvider;
+import com.example.ezpay.shared.exception.OAuthAuthenticationException;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:security-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
@@ -40,6 +44,7 @@ class SecurityEndpointIntegrationTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired SseEmitterRegistry sseEmitterRegistry;
+    @Autowired OAuthStateService oauthStateService;
 
     @Test
     void signupIsPublicButStillValidatesRequestBody() throws Exception {
@@ -47,6 +52,17 @@ class SecurityEndpointIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void oauthStateIsBoundToProviderAndRedirectAndCanBeUsedOnce() {
+        String redirect = "http://localhost:5173/oauth/callback/kakao";
+        String state = oauthStateService.create(AuthProvider.KAKAO, redirect);
+        oauthStateService.consume(AuthProvider.KAKAO, state, redirect);
+        assertThrows(OAuthAuthenticationException.class,
+                () -> oauthStateService.consume(AuthProvider.KAKAO, state, redirect));
+        assertThrows(OAuthAuthenticationException.class,
+                () -> oauthStateService.create(AuthProvider.KAKAO, "https://attacker.example/callback"));
     }
 
     @Test

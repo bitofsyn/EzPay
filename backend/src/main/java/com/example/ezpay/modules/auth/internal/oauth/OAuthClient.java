@@ -18,5 +18,5 @@ public interface OAuthClient {
      * @param redirectUri authorize 요청에 사용한 것과 동일한 redirect-uri (검증용)
      * @param state       CSRF 방지용 state (네이버 토큰 교환에 필요, 카카오는 무시)
      */
-    OAuthUserInfo fetchUserInfo(String code, String redirectUri, String state);
+    OAuthUserInfo fetchUserInfo(String code, String redirectUri, String state, String codeVerifier);
 }

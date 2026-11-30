@@ -10,6 +10,7 @@
 export type OAuthProvider = "kakao" | "naver";
 
 const STATE_STORAGE_KEY = "oauth_state";
+const VERIFIER_STORAGE_KEY = "oauth_code_verifier";
 
 const PROVIDER_AUTHORIZE_URL: Record<OAuthProvider, string> = {
   kakao: "https://kauth.kakao.com/oauth/authorize",
@@ -32,11 +33,21 @@ export const getRedirectUri = (provider: OAuthProvider): string => {
   return `${base.replace(/\/$/, "")}/oauth/callback/${provider}`;
 };
 
-// 암호학적으로 안전한 랜덤 state 생성
-const generateState = (): string => {
-  const bytes = new Uint8Array(16);
+const base64Url = (bytes: Uint8Array): string =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+const createPkce = async (): Promise<{ verifier: string; challenge: string }> => {
+  const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  const verifier = base64Url(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return { verifier, challenge: base64Url(new Uint8Array(digest)) };
+};
+
+export const consumeCodeVerifier = (): string | null => {
+  const value = sessionStorage.getItem(VERIFIER_STORAGE_KEY);
+  sessionStorage.removeItem(VERIFIER_STORAGE_KEY);
+  return value;
 };
 
 export const saveState = (state: string): void => {
@@ -55,20 +66,26 @@ export const isProviderConfigured = (provider: OAuthProvider): boolean =>
 /**
  * 제공자 인가 페이지로 브라우저를 이동시킨다. client-id 미설정 시 false 반환.
  */
-export const redirectToProvider = (provider: OAuthProvider): boolean => {
+export const redirectToProvider = async (provider: OAuthProvider): Promise<boolean> => {
   const clientId = CLIENT_ID[provider];
   if (!clientId) {
     return false;
   }
 
-  const state = generateState();
+  const redirectUri = getRedirectUri(provider);
+  const { prepareOAuth } = await import("../api/UserAPI");
+  const state = await prepareOAuth(provider, redirectUri);
+  const { verifier, challenge } = await createPkce();
   saveState(state);
+  sessionStorage.setItem(VERIFIER_STORAGE_KEY, verifier);
 
   const params = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
-    redirect_uri: getRedirectUri(provider),
+    redirect_uri: redirectUri,
     state,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
   });
 
   window.location.href = `${PROVIDER_AUTHORIZE_URL[provider]}?${params.toString()}`;

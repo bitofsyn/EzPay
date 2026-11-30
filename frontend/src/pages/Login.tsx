@@ -201,14 +201,19 @@ function SocialLoginDetail({ provider, onBack }: SocialLoginDetailProps) {
     continueBtnRef.current?.focus();
   }, []);
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (oauthLoading) return;
     setOauthLoading(true);
     setToastVisible(false);
 
     // 제공자 인가 페이지로 리다이렉트. client-id 미설정 시 false → 안내 토스트 노출.
-    const redirected = redirectToProvider(provider);
-    if (!redirected) {
+    try {
+      const redirected = await redirectToProvider(provider);
+      if (redirected) return;
+    } catch {
+      // 준비 요청 실패도 동일한 사용자 안내로 처리한다.
+    }
+    {
       setOauthLoading(false);
       setToastVisible(true);
     }

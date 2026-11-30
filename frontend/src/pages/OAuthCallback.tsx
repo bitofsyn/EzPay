@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { oauthLogin } from "../api/UserAPI";
-import { consumeState, getRedirectUri, OAuthProvider } from "../utils/oauth";
+import { consumeCodeVerifier, consumeState, getRedirectUri, OAuthProvider } from "../utils/oauth";
 import { saveCsrfToken, saveUserData, saveToken } from "../utils/storage";
 import { handleApiError } from "../utils/errorHandler";
 
@@ -43,6 +43,7 @@ const OAuthCallback: React.FC = () => {
       const oauthError = searchParams.get("error");
 
       const savedState = consumeState();
+      const codeVerifier = consumeCodeVerifier();
 
       if (oauthError) {
         setError(`${providerLabel} 인증이 취소되었거나 실패했습니다.`);
@@ -55,7 +56,7 @@ const OAuthCallback: React.FC = () => {
       }
 
       // CSRF 방지: 요청 때 저장한 state 와 콜백 state 가 일치해야 한다.
-      if (!savedState || savedState !== returnedState) {
+      if (!savedState || savedState !== returnedState || !codeVerifier) {
         setError("보안 검증에 실패했습니다. 처음부터 다시 로그인해주세요.");
         return;
       }
@@ -65,6 +66,7 @@ const OAuthCallback: React.FC = () => {
           code,
           state: returnedState,
           redirectUri: getRedirectUri(provider as OAuthProvider),
+          codeVerifier,
         });
 
         if (res.status === "success" && res.data?.userId) {

@@ -28,6 +28,7 @@ public class AuthController {
     private final AuthFacade authFacade;
     private final SystemLogger systemLogger;
     private final RefreshTokenService refreshTokenService;
+    private final com.example.ezpay.modules.auth.internal.service.OAuthStateService oauthStateService;
 
     @org.springframework.beans.factory.annotation.Value("${app.auth.cookie.secure:true}")
     private boolean cookieSecure;
@@ -103,6 +104,14 @@ public class AuthController {
         addRefreshCookie(httpResponse, session.refreshToken());
 
         return ResponseEntity.ok(new CommonResponse<>("success", response, "소셜 로그인 성공"));
+    }
+
+    @PostMapping("/oauth/{provider}/prepare")
+    public ResponseEntity<CommonResponse<java.util.Map<String, String>>> prepareOAuth(
+            @PathVariable String provider, @RequestParam String redirectUri) {
+        AuthProvider authProvider = parseSocialProvider(provider);
+        String state = oauthStateService.create(authProvider, redirectUri);
+        return ResponseEntity.ok(new CommonResponse<>("success", java.util.Map.of("state", state), "OAuth 준비 완료"));
     }
 
     // 경로변수(provider) → AuthProvider 변환. 지원하지 않는 값은 400.

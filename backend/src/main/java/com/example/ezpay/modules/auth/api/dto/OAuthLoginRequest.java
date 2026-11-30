@@ -20,4 +20,7 @@ public class OAuthLoginRequest {
 
     // authorize 요청에 사용한 redirect-uri (토큰 교환 시 동일해야 함). 미전달 시 서버 기본값 사용.
     private String redirectUri;
+
+    @NotBlank(message = "PKCE code verifier가 필요합니다.")
+    private String codeVerifier;
 }

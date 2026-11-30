@@ -36,20 +36,21 @@ public class KakaoOAuthClient implements OAuthClient {
     }
 
     @Override
-    public OAuthUserInfo fetchUserInfo(String code, String redirectUri, String state) {
+    public OAuthUserInfo fetchUserInfo(String code, String redirectUri, String state, String codeVerifier) {
         if (!config.isConfigured()) {
             throw new OAuthAuthenticationException("카카오 로그인이 설정되지 않았습니다. 관리자에게 문의해주세요.");
         }
-        String accessToken = requestAccessToken(code, redirectUri);
+        String accessToken = requestAccessToken(code, redirectUri, codeVerifier);
         return requestUserInfo(accessToken);
     }
 
-    private String requestAccessToken(String code, String redirectUri) {
+    private String requestAccessToken(String code, String redirectUri, String codeVerifier) {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "authorization_code");
         form.add("client_id", config.getClientId());
         form.add("redirect_uri", redirectUri);
         form.add("code", code);
+        form.add("code_verifier", codeVerifier);
         // client-secret 은 카카오 콘솔에서 활성화한 경우에만 필요
         if (config.getClientSecret() != null && !config.getClientSecret().isBlank()) {
             form.add("client_secret", config.getClientSecret());

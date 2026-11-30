@@ -34,15 +34,15 @@ public class NaverOAuthClient implements OAuthClient {
     }
 
     @Override
-    public OAuthUserInfo fetchUserInfo(String code, String redirectUri, String state) {
+    public OAuthUserInfo fetchUserInfo(String code, String redirectUri, String state, String codeVerifier) {
         if (!config.isConfigured()) {
             throw new OAuthAuthenticationException("네이버 로그인이 설정되지 않았습니다. 관리자에게 문의해주세요.");
         }
-        String accessToken = requestAccessToken(code, state);
+        String accessToken = requestAccessToken(code, state, redirectUri, codeVerifier);
         return requestUserInfo(accessToken);
     }
 
-    private String requestAccessToken(String code, String state) {
+    private String requestAccessToken(String code, String state, String redirectUri, String codeVerifier) {
         // 네이버 토큰 엔드포인트는 쿼리 파라미터 방식. state 는 authorize 요청 때와 동일해야 한다.
         String uri = UriComponentsBuilder.fromUriString(config.getTokenUri())
                 .queryParam("grant_type", "authorization_code")
@@ -50,6 +50,8 @@ public class NaverOAuthClient implements OAuthClient {
                 .queryParam("client_secret", config.getClientSecret())
                 .queryParam("code", code)
                 .queryParam("state", state)
+                .queryParam("redirect_uri", redirectUri)
+                .queryParam("code_verifier", codeVerifier)
                 .build(true)
                 .toUriString();
 
