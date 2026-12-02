@@ -83,6 +83,10 @@ LM_STUDIO_MODEL=local-model
 | `AUTH_COOKIE_SAME_SITE` | JWT 쿠키의 SameSite 속성. CSRF 보호 도입 전에는 `Strict` 유지 | `Strict` |
 | `REFRESH_COOKIE_SECURE` | HttpOnly Refresh Token 쿠키의 Secure 속성 | `true` (`local`은 `false`) |
 | `REFRESH_COOKIE_SAME_SITE` | 프론트와 API가 서로 다른 사이트인 운영 환경의 Refresh Token 쿠키 정책 | `None` (`local`은 `Lax`) |
+| `AUTH_DATA_CLEANUP_INITIAL_DELAY_MS` | 애플리케이션 시작 후 첫 인증 데이터 정리까지의 대기 시간(ms) | `60000` |
+| `AUTH_DATA_CLEANUP_INTERVAL_MS` | 만료 인증 데이터 정리 주기(ms) | `21600000` (6시간) |
+| `OAUTH_STATE_RETENTION_HOURS` | 만료된 OAuth state 추가 보존 시간 | `24` |
+| `REFRESH_TOKEN_RETENTION_DAYS` | 만료된 Refresh Token 추가 보존 기간. 폐기된 토큰도 원래 만료 시점까지 유지해 재사용을 탐지합니다 | `7` |
 | `EZPAY_KAFKA_ENABLED` | Kafka 사용 여부. `true`면 송금을 Kafka로 비동기 처리하고, `false`면 요청 안에서 바로 처리합니다(공개 배포) | `false` |
 | `SPRING_KAFKA_BOOTSTRAP_SERVERS` | Kafka 연결 주소 | `localhost:9092` |
 | `SMTP_USERNAME` | 비밀번호 재설정 메일 발신 계정 | 필수 |
