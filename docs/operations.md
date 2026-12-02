@@ -77,6 +77,8 @@ LM_STUDIO_MODEL=local-model
 | `SPRING_DATASOURCE_USERNAME` | 데이터베이스 사용자 | `postgres` |
 | `SPRING_DATASOURCE_PASSWORD` | 데이터베이스 비밀번호 | 로컬 개발값 |
 | `JWT_SECRET_BASE64` | JWT 서명 키. 32바이트 이상의 난수를 Base64로 인코딩해 외부 secret으로 주입하며, 모든 backend 인스턴스와 재배포에서 동일하게 유지합니다 | 필수 |
+| `JWT_KEY_ID` | 현재 JWT 서명 키의 식별자(`kid`). 키를 교체할 때마다 새로운 값을 사용합니다 | `primary` |
+| `JWT_PREVIOUS_KEYS_BASE64` | 이전 JWT 검증 키 목록. `old-kid:base64;older-kid:base64` 형식이며 새 토큰 서명에는 사용하지 않습니다 | 미설정 |
 | `JWT_ACCESS_TOKEN_SECONDS` | Access Token 유효시간(초) | `900` |
 | `REFRESH_TOKEN_LIFETIME_DAYS` | 회전형 Refresh Token 유효기간(일) | `14` |
 | `AUTH_COOKIE_SECURE` | JWT 쿠키의 Secure 속성. HTTPS 운영에서는 반드시 `true` | `true` (`local`은 `false`) |
@@ -105,6 +107,18 @@ LM_STUDIO_MODEL=local-model
 | `EZPAY_FDS_REVIEW_SCORE` | 관리자 검토 점수 | `40` |
 | `NVIDIA_API_KEY` | NVIDIA NIM 인증 키 | 미설정 |
 | `SENTRY_DSN` | 오류 수집 서비스 연결 주소 | 미설정 |
+
+### JWT 서명 키 무중단 교체
+
+JWT 키를 한 번에 바꾸면 기존 Access Token이 모두 무효화됩니다. 다음 순서를 지키면 로그인과 송금 흐름을 중단하지 않고 교체할 수 있습니다.
+
+1. 현재 `JWT_SECRET_BASE64`는 그대로 두고 `JWT_KEY_ID`만 고유한 값(예: `key-2026-12-a`)으로 설정해 먼저 배포합니다.
+2. `JWT_ACCESS_TOKEN_SECONDS`보다 긴 시간 동안 기다려 `kid`가 없는 기존 Access Token이 모두 만료됐는지 확인합니다.
+3. 새 난수 키와 새 키 ID를 생성합니다. 기존 키는 `JWT_PREVIOUS_KEYS_BASE64=이전-key-id:이전-base64-key`로 옮기고, 새 키를 `JWT_SECRET_BASE64`와 `JWT_KEY_ID`에 설정해 모든 백엔드 인스턴스를 같은 구성으로 배포합니다.
+4. 기존 키로 발급된 Access Token의 최대 수명보다 긴 시간 동안 상태 코드와 인증 실패율을 관찰합니다.
+5. 이전 키로 검증되는 토큰이 모두 만료된 뒤 `JWT_PREVIOUS_KEYS_BASE64`에서 해당 키를 제거하고 다시 배포합니다.
+
+이전 키 목록은 검증에만 사용되며 새 토큰은 항상 현재 키로 서명됩니다. 키 값은 저장소, 배포 로그, 명령 기록에 남기지 않습니다. 키 교체 중 여러 백엔드 인스턴스의 현재 키 ID와 이전 키 목록이 다르면 요청이 인스턴스마다 성공하거나 실패할 수 있으므로 반드시 동시에 맞춥니다.
 
 ## CI/CD
 
