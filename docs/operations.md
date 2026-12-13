@@ -67,6 +67,31 @@ LM_STUDIO_MODEL=local-model
 
 데이터 볼륨까지 함께 삭제하려면 `./stop.sh -v`를 사용합니다. 이 명령은 Kafka, MLflow와 모니터링 데이터를 복구할 수 없게 삭제하므로 주의해야 합니다.
 
+### 운영 DB 없이 실행 (로컬 Postgres)
+
+운영 RDS에 연결할 수 없을 때는 `docker-compose.localdb.yml`로 backend를 로컬 PostgreSQL 18에 붙입니다. `docker-compose.yml`과 `backend/.env`는 그대로 두고 DB 연결 정보만 덮어씁니다.
+
+```bash
+EZPAY_LOCAL_DB=1 ./start.sh
+```
+
+이미 떠 있는 스택에서 backend만 바꿀 때는 다음을 차례로 실행합니다.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.localdb.yml up -d --wait postgres
+docker compose -f docker-compose.yml -f docker-compose.localdb.yml up -d --no-deps backend
+```
+
+RDS를 복구한 뒤에는 덮어쓰기 없이 backend를 다시 만들면 원래 DB로 돌아갑니다.
+
+```bash
+docker compose up -d --no-deps backend
+```
+
+- 빈 DB에서 시작하며 Flyway가 스키마를 만듭니다. 운영 데이터는 없습니다.
+- 데이터는 `postgres-data` 볼륨에 남습니다. `EZPAY_LOCAL_DB=1 ./stop.sh -v`를 실행하면 함께 삭제됩니다.
+- DB 포트는 외부에 열지 않습니다. 직접 볼 때는 `docker exec -it ezpay-postgres psql -U ezpay ezpay`를 사용합니다.
+
 ## 환경 설정
 
 주요 설정은 코드에 저장하지 않고 환경변수로 주입합니다.

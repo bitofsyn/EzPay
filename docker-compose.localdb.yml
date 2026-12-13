@@ -1,0 +1,46 @@
+# 로컬 Postgres 전환용 덮어쓰기 파일
+#
+# 운영 DB(AWS RDS)에 연결할 수 없을 때, 로컬 docker 스택의 backend 를 이 파일의 Postgres 에 붙인다.
+# 기존 docker-compose.yml 과 backend/.env 는 바꾸지 않고, DB 관련 환경변수만 덮어쓴다.
+#
+#   전환:   docker compose -f docker-compose.yml -f docker-compose.localdb.yml up -d --wait postgres
+#           docker compose -f docker-compose.yml -f docker-compose.localdb.yml up -d --no-deps backend
+#   되돌리기(RDS 복구 후): docker compose up -d --no-deps backend
+#
+# 데이터는 postgres-data 볼륨에 남는다(`docker compose down -v` 로 지우지 않는 한 유지).
+# 처음 기동하면 빈 DB 에 Flyway 가 스키마를 만든다. 기존 RDS 데이터는 없다.
+# DB 포트는 외부에 열지 않는다. 직접 볼 때는:
+#   docker exec -it ezpay-postgres psql -U ezpay ezpay
+
+services:
+  postgres:
+    image: postgres:18-alpine           # 운영 RDS 와 같은 메이저 버전
+    container_name: ezpay-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ezpay
+      POSTGRES_USER: ezpay
+      POSTGRES_PASSWORD: ${EZPAY_LOCAL_DB_PASSWORD:-ezpay-local}
+    volumes:
+      # postgres 18 이미지는 데이터를 /var/lib/postgresql/18/docker 에 두므로 상위 경로에 마운트한다.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ezpay -d ezpay"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - my_network
+
+  backend:
+    environment:
+      # application.yml 은 DATABASE_URL → SPRING_DATASOURCE_URL 순으로 읽으므로 둘 다 지정한다.
+      DATABASE_URL: jdbc:postgresql://postgres:5432/ezpay
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ezpay
+      DB_USERNAME: ezpay
+      SPRING_DATASOURCE_USERNAME: ezpay
+      DB_PASSWORD: ${EZPAY_LOCAL_DB_PASSWORD:-ezpay-local}
+      SPRING_DATASOURCE_PASSWORD: ${EZPAY_LOCAL_DB_PASSWORD:-ezpay-local}
+    depends_on:
+      postgres:
+        condition: service_healthy
