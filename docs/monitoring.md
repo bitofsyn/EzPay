@@ -35,6 +35,7 @@ Prometheus, Alertmanager, Grafana는 `docker-compose-monitoring.yml`로 실행�
 
 - Grafana 기본 계정은 `admin` / `admin`이며 `GRAFANA_ADMIN_PASSWORD` 환경변수로 변경합니다. 비밀번호는 `grafana-data` 볼륨을 처음 만들 때만 적용됩니다.
 - Backend는 기본적으로 `health`, `info`만 노출합니다(Render 공개 배포 기준). `prometheus` 엔드포인트는 `MANAGEMENT_ENDPOINTS_INCLUDE=health,info,prometheus`를 준 환경에서만 열리며, `docker-compose.yml`과 `local` 프로파일에는 이미 설정되어 있습니다.
+- `/actuator/prometheus`는 `ACTUATOR_SCRAPE_TOKEN`과 같은 토큰을 `Authorization: Bearer` 또는 `X-Prometheus-Scrape-Token` 헤더로 보낸 요청만 허용합니다. 토큰이 비어 있으면 항상 401입니다. Prometheus는 `./start.sh`가 넘기는 `backend/.env`에서 이 값을 받아, 기동 시 [entrypoint.sh](../monitoring/prometheus/entrypoint.sh)가 컨테이너 안 파일로 쓰고 수집 설정이 그 파일을 읽습니다. 토큰을 바꾸면 backend와 Prometheus를 함께 다시 띄워야 합니다.
 - 경보 메일은 `start.sh`가 `backend/.env`의 `SMTP_USERNAME`/`SMTP_PASSWORD`를 재사용해 발송합니다. 수신 주소는 `ALERT_EMAIL_TO` → `ADMIN_ALERT_EMAIL` → `SMTP_USERNAME` 순으로 정해지며, SMTP 값이 없으면 알림 없이 기동합니다.
 - 같은 경보는 4시간마다 재알림하고, 서비스 다운(`TargetDown`) 시 같은 job의 warning 경보는 억제합니다.
 - Kafka 지표(`kafka_consumer_*`, `spring_kafka_listener_*`)는 `EZPAY_KAFKA_ENABLED=true`일 때만 수집됩니다.

@@ -12,7 +12,7 @@
 
 비밀값을 포함하는 환경 파일은 저장소에서 제외됩니다. 실행 전에 다음 파일을 직접 생성합니다.
 
-JWT 서명 키는 `openssl rand -base64 32`처럼 암호학적 난수 생성기로 한 번 생성하고, 재시작·재배포 시에도 같은 값을 유지합니다. 생성한 값은 문서나 저장소에 기록하지 않습니다.
+JWT 서명 키는 `openssl rand -base64 32`처럼 암호학적 난수 생성기로 한 번 생성하고, 재시작·재배포 시에도 같은 값을 유지합니다. 생성한 값은 문서나 저장소에 기록하지 않습니다. Prometheus 수집 토큰(`ACTUATOR_SCRAPE_TOKEN`)도 `openssl rand -hex 32`로 만들어 같은 방식으로 관리합니다.
 
 `backend/.env`
 
@@ -22,6 +22,7 @@ SPRING_DATASOURCE_USERNAME=postgres
 SPRING_DATASOURCE_PASSWORD=your-password
 SPRING_PROFILES_ACTIVE=local
 JWT_SECRET_BASE64=replace-with-base64-encoded-32-byte-or-longer-random-key
+ACTUATOR_SCRAPE_TOKEN=replace-with-random-hex-token
 SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
 SMTP_USERNAME=your-email@gmail.com
 SMTP_PASSWORD=your-app-password

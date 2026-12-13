@@ -29,6 +29,10 @@ scrape_configs:
   # 타깃 라벨로 다시 지정하면 충돌로 인해 모든 시계열에 exported_application 라벨이 추가된다.
   - job_name: "ezpay-backend"
     metrics_path: /actuator/prometheus
+    # /actuator/prometheus 는 ACTUATOR_SCRAPE_TOKEN 토큰을 요구한다. entrypoint.sh 가 시작 시 이 파일에 토큰을 쓴다.
+    authorization:
+      type: Bearer
+      credentials_file: /tmp/actuator_scrape_token
     static_configs:
       - targets: ["host.docker.internal:8081"]
         labels:
