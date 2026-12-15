@@ -63,7 +63,7 @@ public class AdminServiceImpl implements AdminService {
     private static final String SSE_CHANNEL_USER_EVENTS = "user-events";
     private static final String SSE_CHANNEL_ACTIVITIES = "activities";
 
-    // 둘러보기 체험 계정(DemoAccounts)과 그 거래는 대시보드 통계와 사용자 관리 목록에서 뺀다. 체험↔실회원 송금은 막혀 있으므로
+    // 둘러보기 체험 계정(DemoAccounts)과 그 거래는 대시보드 통계·사용자 관리·거래 관리 목록에서 뺀다. 체험↔실회원 송금은 막혀 있으므로
     // 체험 거래는 양쪽 모두 체험 계좌다.
     private static final String DEMO_EMAIL_PATTERN = "%" + DemoAccounts.EMAIL_DOMAIN;
 
@@ -351,15 +351,7 @@ public class AdminServiceImpl implements AdminService {
     @Override
     @Transactional(readOnly = true)
     public List<TransactionInfo> getAllTransactions() {
-        List<Transaction> transactions = transactionRepository.findAll();
-        return transactions.stream()
-                .map(this::convertToTransactionInfo)
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<TransactionInfo> getAllTransactionsExcludingDemo() {
+        // 대시보드 거래 로그와 거래 관리 화면이 함께 쓴다. 둘러보기 체험 거래는 넣지 않는다.
         return statTransactions().stream()
                 .map(this::convertToTransactionInfo)
                 .collect(Collectors.toList());

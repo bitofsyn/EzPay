@@ -54,8 +54,6 @@ public interface AdminService {
     // 모든 거래 조회
     List<TransactionInfo> getAllTransactions();
 
-    // 둘러보기 체험 계정 거래를 뺀 전체 거래 (관리자 대시보드 거래 로그용)
-    List<TransactionInfo> getAllTransactionsExcludingDemo();
 
     // 특정 사용자의 거래 조회
     List<TransactionInfo> getUserTransactions(Long userId);

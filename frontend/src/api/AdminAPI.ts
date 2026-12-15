@@ -112,13 +112,9 @@ export const deleteUserByAdmin = async (userId: number): Promise<ApiResponse> =>
 
 // ========== Transaction Management API ==========
 // 모든 거래 내역 조회
-// excludeDemo: 둘러보기 체험 계정 거래 제외 (관리자 대시보드)
-export const getAllTransactions = async (
-    options: { excludeDemo?: boolean } = {}
-): Promise<AdminTransactionInfo[]> => {
-    const res = await api.get("/admin/transaction/all", {
-        params: options.excludeDemo ? { excludeDemo: true } : undefined,
-    });
+// 모든 거래 내역 조회 (둘러보기 체험 거래는 서버에서 제외)
+export const getAllTransactions = async (): Promise<AdminTransactionInfo[]> => {
+    const res = await api.get("/admin/transaction/all");
     return res.data.data ?? res.data;
 };
 

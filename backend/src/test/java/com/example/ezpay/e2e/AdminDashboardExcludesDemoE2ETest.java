@@ -27,8 +27,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 관리자 대시보드 통계(사용자·계좌·거래 수, TPS·성공률, 추이, 최근 활동, 거래 로그)와 사용자 관리 목록에서
- * 둘러보기 체험 계정과 그 거래가 빠지는지 검증한다. 거래 관리용 전체 조회는 그대로 모두 보여준다.
+ * 관리자 대시보드 통계(사용자·계좌·거래 수, TPS·성공률, 추이, 최근 활동, 거래 로그), 사용자 관리 목록,
+ * 거래 관리 목록에서 둘러보기 체험 계정과 그 거래가 빠지는지 검증한다.
  */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:admin-dashboard-demo-e2e;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
@@ -103,9 +103,9 @@ class AdminDashboardExcludesDemoE2ETest {
                 .extracting(RecentActivityLog::getUserName)
                 .containsExactly("실회원 보내는이");
 
-        assertThat(adminService.getAllTransactionsExcludingDemo()).hasSize(1);
-        // 거래 관리 화면용 전체 조회는 체험 거래도 그대로 보여준다.
-        assertThat(adminService.getAllTransactions()).hasSize((int) demoTransactionCount + 1);
+        // 대시보드 거래 로그와 거래 관리 화면이 쓰는 전체 조회에도 체험 거래는 없다.
+        assertThat(adminService.getAllTransactions()).hasSize(1);
+        assertThat(transactionRepository.count()).isEqualTo(demoTransactionCount + 1);
     }
 
     @Test
