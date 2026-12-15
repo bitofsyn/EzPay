@@ -236,3 +236,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
+
+## 사이트 장애 알림
+
+`.github/workflows/uptime.yml`이 10분 간격으로 사이트와 백엔드에 접속합니다(GitHub 사정으로 늦어질 수 있음). 약 2분 동안 다섯 번 모두 실패하면 실행이 실패하고 GitHub가 이메일로 알립니다. 장애가 이어지면 6시간마다 다시 알리고, 복구는 메일로 알리지 않습니다. 알림을 시험하려면 Actions → Uptime → Run workflow에서 `simulate_outage`를 켭니다. 공개 저장소에 60일 동안 활동이 없으면 GitHub가 예약 실행을 끄므로 Actions 화면에서 다시 켜야 합니다.
