@@ -62,35 +62,3 @@ export const getRiskLevelDarkColor = (level: RiskLevel): string => {
   return colors[level];
 };
 
-// Filter Tab Active Color
-export const getFilterTabColor = (isActive: boolean, type: "status" | "level" | "risk"): string => {
-  if (!isActive) {
-    return "text-slate-500 hover:bg-slate-50";
-  }
-
-  const colorMap: Record<string, string> = {
-    "status-SUCCESS": "bg-emerald-500 text-white",
-    "status-PENDING": "bg-amber-500 text-white",
-    "status-FAILED": "bg-red-500 text-white",
-    "level-INFO": "bg-cyan-500 text-white",
-    "level-WARN": "bg-amber-500 text-white",
-    "level-ERROR": "bg-red-500 text-white",
-    "level-DEBUG": "bg-purple-500 text-white",
-    "risk-SAFE": "bg-emerald-500 text-white",
-    "risk-CAUTION": "bg-amber-500 text-white",
-    "risk-DANGER": "bg-red-500 text-white",
-  };
-
-  return colorMap[`${type}-`] || "bg-slate-900 text-white";
-};
-
-// User Status Colors
-export const getUserStatusColor = (status: string): string => {
-  const colors: Record<string, string> = {
-    ACTIVE: "bg-emerald-50 text-emerald-700",
-    INACTIVE: "bg-slate-50 text-slate-700",
-    LOCKED: "bg-red-50 text-red-700",
-    SUSPENDED: "bg-orange-50 text-orange-700",
-  };
-  return colors[status] || "bg-slate-50 text-slate-700";
-};

@@ -1,7 +1,6 @@
 package com.example.ezpay.modules.payment.internal.service;
 
 import com.example.ezpay.shared.exception.CustomNotFoundException;
-import com.example.ezpay.model.user.Transaction;
 import com.example.ezpay.model.user.TransferLimit;
 import com.example.ezpay.model.user.User;
 import com.example.ezpay.repository.user.TransactionRepository;

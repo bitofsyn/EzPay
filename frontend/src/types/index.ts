@@ -146,14 +146,6 @@ export interface ApiResponse<T = unknown> {
   error?: string;
 }
 
-// Calendar Types
-export interface CalendarTransaction {
-  date: string;
-  transactions: Transaction[];
-  totalIncome: number;
-  totalExpense: number;
-}
-
 // Admin Types
 export interface AdminDashboardStats {
   totalUsers: number;
@@ -176,14 +168,6 @@ export interface Activity {
   userName?: string;
 }
 
-export interface FormattedActivity {
-  type: string;
-  text: string;
-  time: string;
-  color: string;
-  userName?: string;
-}
-
 export interface HourlyTransaction {
   hour: string;
   transactionCount: number;
@@ -195,18 +179,6 @@ export interface WeeklyTrendData {
   dayOfWeek?: string;
   transactionCount: number;
   totalVolume: number;
-}
-
-export interface AdminUser {
-  userId: number;
-  email: string;
-  name: string;
-  phoneNumber?: string;
-  status: 'ACTIVE' | 'INACTIVE' | 'LOCKED';
-  createdAt: string;
-  lastLoginAt?: string;
-  accountCount?: number;
-  totalBalance?: number;
 }
 
 // 백엔드 ErrorLogInfo DTO와 정합 (logId, serviceName, errorMessage, occurredAt, status)

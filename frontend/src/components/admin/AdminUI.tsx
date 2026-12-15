@@ -20,22 +20,6 @@ export const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
 
 // ─── Risk Badge ───────────────────────────────────────────────────────────────
 
-export const RiskBadge: React.FC<{ risk: string }> = ({ risk }) => {
-  const cls =
-    risk === "안전"
-      ? "bg-emerald-50 text-emerald-600"
-      : risk === "주의"
-      ? "bg-amber-50 text-amber-600"
-      : risk === "위험"
-      ? "bg-red-50 text-red-500"
-      : "bg-gray-100 text-gray-600";
-  return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${cls}`}>
-      {risk}
-    </span>
-  );
-};
-
 // ─── Role Badge ───────────────────────────────────────────────────────────────
 
 export const RoleBadge: React.FC<{ role: string }> = ({ role }) => (

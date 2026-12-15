@@ -3,7 +3,6 @@ package com.example.ezpay.model.user;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
-import java.util.List;
 
 @Data
 @AllArgsConstructor

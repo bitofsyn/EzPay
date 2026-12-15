@@ -2,7 +2,6 @@ package com.example.ezpay.controller.statistics;
 
 import com.example.ezpay.model.user.Transaction;
 import com.example.ezpay.modules.statistics.internal.service.StatisticsService;
-import com.example.ezpay.modules.user.api.dto.UserInfo;
 import com.example.ezpay.modules.user.api.facade.UserFacade;
 import com.example.ezpay.response.SpendingSummaryDto;
 import com.example.ezpay.shared.common.dto.CommonResponse;

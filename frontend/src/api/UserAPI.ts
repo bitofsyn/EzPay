@@ -165,18 +165,6 @@ export const getDashboardInfo = async (): Promise<DashboardInfo> => {
     return res.data;
 };
 
-// 대시보드-최근 거래 내역(Dashboard)
-export const getRecentTransactions = async (
-    accountId: number,
-    sort: "asc" | "desc" = "desc",
-    limit: number = 10
-): Promise<Transaction[]> => {
-    const res = await api.get(`/dashboard/accounts/${accountId}/transactions`, {
-        params: { sort, limit },
-    });
-    return res.data.data ?? res.data;
-};
-
 // 계좌 개설(createAccount)
 export const createAccount = async (accountData: CreateAccountData): Promise<ApiResponse<Account>> => {
     const response = await api.post("/account", accountData);

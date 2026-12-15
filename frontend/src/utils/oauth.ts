@@ -60,9 +60,6 @@ export const consumeState = (): string | null => {
   return state;
 };
 
-export const isProviderConfigured = (provider: OAuthProvider): boolean =>
-  Boolean(CLIENT_ID[provider]);
-
 /**
  * 제공자 인가 페이지로 브라우저를 이동시킨다. client-id 미설정 시 false 반환.
  */

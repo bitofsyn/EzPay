@@ -75,13 +75,6 @@ public class JwtUtil {
                 .compact();
     }
 
-    // 토큰에서 role 추출
-    public String getRoleFromToken(String token) {
-        return parser.parseSignedClaims(token)
-                .getPayload()
-                .get("role", String.class);
-    }
-
     // 2. 토큰에서 email 추출
     public String getEmailFromToken(String token) {
         return parser.parseSignedClaims(token)

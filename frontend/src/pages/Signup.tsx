@@ -7,7 +7,7 @@ import AuthBanner from "../components/AuthBanner";
 import Stepper from "../components/signup/Stepper";
 import StepBasicInfo, { BasicInfoValues } from "../components/signup/StepBasicInfo";
 import StepIdentity, { IdentityValues } from "../components/signup/StepIdentity";
-import StepTerms, { TermsValues } from "../components/signup/StepTerms";
+import StepTerms from "../components/signup/StepTerms";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -63,24 +63,9 @@ const Signup: React.FC = () => {
     dispatch({ type: "ADVANCE_FROM_STEP2", payload: data });
   };
 
-  const handleFinalSubmit = async (termsData: TermsValues) => {
+  const handleFinalSubmit = async () => {
     const { name, email, password } = state.basicInfo as BasicInfoValues;
-    const { phoneNumber, birthDate, gender } = state.identity as IdentityValues;
-
-    // Spring Boot API 페이로드 구조로 매핑
-    const _apiPayload = {
-      name,
-      email,
-      password,
-      phoneNumber,
-      birthDate,
-      gender,
-      termsAgreed: {
-        service: termsData.isServiceAgreed,
-        privacy: termsData.isPrivacyAgreed,
-        marketing: termsData.isMarketingAgreed,
-      },
-    };
+    const { phoneNumber } = state.identity as IdentityValues;
 
     dispatch({ type: "SET_SUBMITTING", payload: true });
     try {

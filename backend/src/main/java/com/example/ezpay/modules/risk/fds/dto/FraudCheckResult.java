@@ -44,8 +44,4 @@ public class FraudCheckResult {
     public boolean isHeld() {
         return decision == FraudDecision.HOLD;
     }
-
-    public boolean requiresReview() {
-        return decision == FraudDecision.REVIEW;
-    }
 }

@@ -69,13 +69,6 @@ public class User {
     @JsonManagedReference // 양방향 참조
     private List<Accounts> accounts;
 
-    /**
-     * NULL(마이그레이션 이전 회원)을 LOCAL로 보정해 반환한다.
-     */
-    public AuthProvider getAuthProviderOrLocal() {
-        return authProvider == null ? AuthProvider.LOCAL : authProvider;
-    }
-
     @Override
     public String toString() {
         return "User{" +

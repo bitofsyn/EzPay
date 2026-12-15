@@ -3,7 +3,6 @@ plugins {
     id 'org.springframework.boot' version '3.4.2'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'org.jetbrains.kotlin.jvm' version '1.9.23'
-//    id "io.sentry.jvm.gradle" version "5.5.0"
 }
 
 dependencyManagement {
@@ -61,12 +60,9 @@ dependencies {
 
     // Kafka 관련 라이브러리
     implementation 'org.springframework.kafka:spring-kafka'
-    implementation 'org.apache.kafka:kafka-streams'
 
     // Database 관련 라이브러리
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    implementation 'com.mysql:mysql-connector-j' // MySQL (로컬/테스트용)
-    implementation 'org.postgresql:postgresql' // PostgreSQL (RDS용)
+    implementation 'org.postgresql:postgresql' // PostgreSQL (운영·로컬)
     implementation 'com.h2database:h2' // H2 DB (테스트용)
     implementation 'org.flywaydb:flyway-core'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
@@ -94,17 +90,11 @@ dependencies {
     // Mail
     implementation 'org.springframework.boot:spring-boot-starter-mail'
 
-    // Model Mapper
-    implementation 'org.modelmapper:modelmapper:3.1.1'
-
     // 개발 중 자동 리로드 지원
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
 
     // sentry 모니터링
     implementation 'io.sentry:sentry-spring-boot-starter:6.0.0'
-
-    // SMTP
-    implementation 'org.springframework.boot:spring-boot-starter-mail'
 }
 
 tasks.named('bootBuildImage') {

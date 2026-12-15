@@ -3,10 +3,6 @@ import {
   Account,
   Transaction,
   ApiResponse,
-  AdminDashboardStats,
-  Activity,
-  HourlyTransaction,
-  WeeklyTrendData,
   ErrorLog,
   AdminTransferLimitInfo,
   AdminDashboardMetrics,
@@ -30,33 +26,6 @@ export const getFailedEvents = async (): Promise<FailedEventInfo[]> => {
 export const retryFailedEvent = async (id: number): Promise<FailedEventInfo> => {
     const res = await api.post(`/admin/failed-events/${id}/retry`);
     return res.data.data ?? res.data;
-};
-
-// ========== Dashboard API ==========
-// Admin 대시보드 통계 조회
-export const getAdminDashboardStats = async (): Promise<ApiResponse<AdminDashboardStats>> => {
-    const res = await api.get("/admin/dashboard");
-    return res.data;
-};
-
-// 최근 활동 로그 조회
-export const getRecentActivities = async (limit: number = 50): Promise<ApiResponse<Activity[]>> => {
-    const res = await api.get("/admin/dashboard/recent-activities", {
-        params: { limit }
-    });
-    return res.data;
-};
-
-// 시간대별 거래량 조회 (오늘)
-export const getTodayHourlyTransactions = async (): Promise<ApiResponse<HourlyTransaction[]>> => {
-    const res = await api.get("/admin/dashboard/hourly-transactions");
-    return res.data;
-};
-
-// 주간 거래 추이 조회 (최근 7일)
-export const getWeeklyTransactionTrend = async (): Promise<ApiResponse<WeeklyTrendData[]>> => {
-    const res = await api.get("/admin/dashboard/weekly-trend");
-    return res.data;
 };
 
 // 대시보드 실시간 메트릭 조회 (사용자/거래/계좌 집계)
@@ -104,24 +73,12 @@ export const updateUserStatus = async (userId: number, status: string): Promise<
     return res.data;
 };
 
-// 회원 삭제
-export const deleteUserByAdmin = async (userId: number): Promise<ApiResponse> => {
-    const res = await api.delete(`/admin/users/${userId}`);
-    return res.data;
-};
-
 // ========== Transaction Management API ==========
 // 모든 거래 내역 조회
 // 모든 거래 내역 조회 (둘러보기 체험 거래는 서버에서 제외)
 export const getAllTransactions = async (): Promise<AdminTransactionInfo[]> => {
     const res = await api.get("/admin/transaction/all");
     return res.data.data ?? res.data;
-};
-
-// 거래 삭제
-export const deleteTransaction = async (transactionId: number): Promise<ApiResponse> => {
-    const res = await api.delete(`/admin/transaction/${transactionId}`);
-    return res.data;
 };
 
 // ========== Error Log Management API ==========

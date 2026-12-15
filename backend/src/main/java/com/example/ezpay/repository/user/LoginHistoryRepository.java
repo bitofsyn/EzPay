@@ -1,7 +1,6 @@
 package com.example.ezpay.repository.user;
 
 import com.example.ezpay.model.user.LoginHistory;
-import com.example.ezpay.model.user.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

@@ -1,6 +1,5 @@
 package com.example.ezpay.model.user;
 
-import com.example.ezpay.response.DailyDetailResponse;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 

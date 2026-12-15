@@ -13,12 +13,10 @@ services:
       - backend/.env
     environment:
       # 로컬 모니터링 스택(docker-compose-monitoring.yml)이 /actuator/prometheus 를 수집할 수 있게 연다.
-      # 공개 배포 환경(Render)은 이 값을 설정하지 않으므로 기본값(health,info)만 노출된다.
+      # 공개 배포 환경은 이 값을 설정하지 않으므로 기본값(health,info)만 노출된다.
       MANAGEMENT_ENDPOINTS_INCLUDE: health,info,prometheus
     depends_on:
       - ai-category
-#      postgres:
-#        condition: service_healthy
     networks:
       - my_network
 
@@ -41,27 +39,6 @@ services:
     depends_on:
       - backend
 
-  #  postgres:
-#    image: postgres:12
-#    container_name: postgres
-#    restart: always
-#    ports:
-#      - "5432:5432"
-#    env_file:
-#      - backend/.env
-#    environment:
-#      POSTGRES_DB: ${SPRING_DATASOURCE_DB}
-#      POSTGRES_USER: ${SPRING_DATASOURCE_USERNAME}
-#      POSTGRES_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
-#    volumes:
-#      - postgres-data:/var/lib/postgresql/data
-#    healthcheck:
-#      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER}" ]
-#      interval: 5s
-#      timeout: 5s
-#      retries: 5
-#    networks:
-#      - my_network
   ai-category:
     image: ezpay-ai-server:latest
     build:
