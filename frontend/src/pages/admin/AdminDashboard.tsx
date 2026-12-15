@@ -389,7 +389,7 @@ const AdminDashboard: React.FC = () => {
     try {
       const [metricsData, txData] = await Promise.all([
         getDashboardMetrics(),
-        getAllTransactions(),
+        getAllTransactions({ excludeDemo: true }),
       ]);
       setMetrics(metricsData);
       setTxs(mapToTxRows(txData));
@@ -409,7 +409,7 @@ const AdminDashboard: React.FC = () => {
         const [metricsData, tpsData, txData] = await Promise.all([
           getDashboardMetrics(),
           getTPSMetrics(),
-          getAllTransactions(),
+          getAllTransactions({ excludeDemo: true }),
         ]);
         if (!active) return;
 

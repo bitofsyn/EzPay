@@ -23,6 +23,10 @@ public interface AccountRepository extends JpaRepository<Accounts, Long> {
 
     List<Accounts> findByUser(User user);
 
+    // 관리자 대시보드 통계용: 소유자 이메일이 패턴(체험 계정 도메인)에 맞는 계좌는 세지 않는다.
+    @Query("select count(a) from Accounts a where lower(a.user.email) not like :emailPattern")
+    long countExcludingOwnerEmail(@Param("emailPattern") String emailPattern);
+
     // 트랜잭션 밖(컨트롤러)에서도 지연 로딩 없이 계좌 소유자를 확인할 수 있게 이메일만 조회한다.
     @Query("select u.email from Accounts a join a.user u where a.accountId = :accountId")
     Optional<String> findOwnerEmailByAccountId(@Param("accountId") Long accountId);

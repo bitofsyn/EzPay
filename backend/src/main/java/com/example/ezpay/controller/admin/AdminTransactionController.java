@@ -18,8 +18,12 @@ public class AdminTransactionController {
 
     // 모든 거래 내역 조회
     @GetMapping("/all")
-    public ResponseEntity<CommonResponse<List<TransactionInfo>>> getAllTransactions() {
-        List<TransactionInfo> transactions = adminService.getAllTransactions();
+    public ResponseEntity<CommonResponse<List<TransactionInfo>>> getAllTransactions(
+            // 대시보드는 둘러보기 체험 거래를 빼고 받는다. 거래 관리 화면은 기본값으로 전부 받는다.
+            @RequestParam(name = "excludeDemo", defaultValue = "false") boolean excludeDemo) {
+        List<TransactionInfo> transactions = excludeDemo
+                ? adminService.getAllTransactionsExcludingDemo()
+                : adminService.getAllTransactions();
         return ResponseEntity.ok(new CommonResponse<>("success", transactions, "모든 거래 내역 조회 성공 "));
     }
 

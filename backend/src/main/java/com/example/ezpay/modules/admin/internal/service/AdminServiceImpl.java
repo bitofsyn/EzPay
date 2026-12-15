@@ -9,6 +9,7 @@ import com.example.ezpay.model.user.User;
 import com.example.ezpay.modules.account.api.dto.AccountInfo;
 import com.example.ezpay.modules.account.api.facade.AccountFacade;
 import com.example.ezpay.modules.admin.api.dto.*;
+import com.example.ezpay.modules.demo.DemoAccounts;
 import com.example.ezpay.repository.admin.AdminAlertRepository;
 import com.example.ezpay.repository.admin.AdminMessageRepository;
 import com.example.ezpay.shared.common.enums.TransactionStatus;
@@ -62,20 +63,34 @@ public class AdminServiceImpl implements AdminService {
     private static final String SSE_CHANNEL_USER_EVENTS = "user-events";
     private static final String SSE_CHANNEL_ACTIVITIES = "activities";
 
+    // 둘러보기 체험 계정(DemoAccounts)과 그 거래는 대시보드 통계에서 뺀다. 체험↔실회원 송금은 막혀 있으므로
+    // 체험 거래는 양쪽 모두 체험 계좌다.
+    private static final String DEMO_EMAIL_PATTERN = "%" + DemoAccounts.EMAIL_DOMAIN;
+
+    private List<User> statUsers() {
+        return userRepository.findAll().stream()
+                .filter(u -> !DemoAccounts.isDemoEmail(u.getEmail()))
+                .toList();
+    }
+
+    private List<Transaction> statTransactions() {
+        return transactionRepository.findAllExcludingOwnerEmail(DEMO_EMAIL_PATTERN);
+    }
+
     // ========== 대시보드 ==========
 
     @Override
     @Transactional(readOnly = true)
     public AdminDashboardInfo getDashboardStats() {
         // 사용자 통계
-        List<User> allUsers = userRepository.findAll();
+        List<User> allUsers = statUsers();
         long totalUsers = allUsers.size();
         long activeUsers = allUsers.stream().filter(u -> u.getStatus() == Status.ACTIVE).count();
         long inactiveUsers = allUsers.stream().filter(u -> u.getStatus() == Status.INACTIVE).count();
         long lockedUsers = allUsers.stream().filter(u -> u.getStatus() == Status.LOCKED).count();
 
         // 거래 통계
-        List<Transaction> allTransactions = transactionRepository.findAll();
+        List<Transaction> allTransactions = statTransactions();
         long totalTransactions = allTransactions.size();
 
         LocalDate today = LocalDate.now();
@@ -93,7 +108,7 @@ public class AdminServiceImpl implements AdminService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         // 계좌 통계
-        long totalAccounts = accountRepository.count();
+        long totalAccounts = accountRepository.countExcludingOwnerEmail(DEMO_EMAIL_PATTERN);
 
         // 에러 통계
         long recentErrors = errorLogRepository.findByStatus(ErrorLogStatus.UNRESOLVED).size();
@@ -115,13 +130,13 @@ public class AdminServiceImpl implements AdminService {
     @Override
     @Transactional(readOnly = true)
     public DashboardMetricsInfo getDashboardMetrics() {
-        List<User> allUsers = userRepository.findAll();
+        List<User> allUsers = statUsers();
         long totalUsers = allUsers.size();
         long activeUsers = allUsers.stream().filter(u -> u.getStatus() == Status.ACTIVE).count();
         long inactiveUsers = allUsers.stream().filter(u -> u.getStatus() == Status.INACTIVE).count();
         long lockedUsers = allUsers.stream().filter(u -> u.getStatus() == Status.LOCKED).count();
 
-        List<Transaction> allTransactions = transactionRepository.findAll();
+        List<Transaction> allTransactions = statTransactions();
         long totalTransactions = allTransactions.size();
         BigDecimal totalVolume = allTransactions.stream()
                 .map(Transaction::getAmount)
@@ -136,7 +151,7 @@ public class AdminServiceImpl implements AdminService {
                 .map(Transaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        long totalAccounts = accountRepository.count();
+        long totalAccounts = accountRepository.countExcludingOwnerEmail(DEMO_EMAIL_PATTERN);
         long recentErrors = errorLogRepository.findByStatus(ErrorLogStatus.UNRESOLVED).size();
 
         return DashboardMetricsInfo.builder()
@@ -160,7 +175,7 @@ public class AdminServiceImpl implements AdminService {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
 
-        List<Transaction> todayTransactions = transactionRepository.findAll().stream()
+        List<Transaction> todayTransactions = statTransactions().stream()
                 .filter(t -> !t.getTransactionDate().toLocalDateTime().isBefore(startOfDay))
                 .toList();
 
@@ -206,13 +221,15 @@ public class AdminServiceImpl implements AdminService {
         LocalDate today = LocalDate.now();
         DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("MM/dd");
 
+        List<Transaction> transactions = statTransactions();
+
         // 최근 7일 데이터 생성
         for (int i = 6; i >= 0; i--) {
             LocalDate targetDate = today.minusDays(i);
             LocalDateTime startOfDay = targetDate.atStartOfDay();
             LocalDateTime endOfDay = targetDate.atTime(LocalTime.MAX);
 
-            List<Transaction> dayTransactions = transactionRepository.findAll().stream()
+            List<Transaction> dayTransactions = transactions.stream()
                     .filter(t -> {
                         LocalDateTime transactionTime = t.getTransactionDate().toLocalDateTime();
                         return !transactionTime.isBefore(startOfDay) && !transactionTime.isAfter(endOfDay);
@@ -245,13 +262,15 @@ public class AdminServiceImpl implements AdminService {
         List<HourlyTransactionStats> hourlyStats = new ArrayList<>();
         LocalDate today = LocalDate.now();
 
+        List<Transaction> transactions = statTransactions();
+
         // 0시부터 23시까지 각 시간대별로 데이터 생성
         for (int hour = 0; hour < 24; hour++) {
             LocalDateTime startHour = today.atTime(hour, 0);
             LocalDateTime endHour = today.atTime(hour, 59, 59);
 
             final int currentHour = hour;
-            List<Transaction> hourTransactions = transactionRepository.findAll().stream()
+            List<Transaction> hourTransactions = transactions.stream()
                     .filter(t -> {
                         LocalDateTime transactionTime = t.getTransactionDate().toLocalDateTime();
                         return !transactionTime.isBefore(startHour) && !transactionTime.isAfter(endHour);
@@ -280,7 +299,7 @@ public class AdminServiceImpl implements AdminService {
         List<RecentActivityLog> activities = new ArrayList<>();
 
         // 최근 거래 활동
-        List<Transaction> recentTransactions = transactionRepository.findAll().stream()
+        List<Transaction> recentTransactions = statTransactions().stream()
                 .sorted((a, b) -> b.getTransactionDate().compareTo(a.getTransactionDate()))
                 .limit(limit / 2)
                 .toList();
@@ -333,6 +352,14 @@ public class AdminServiceImpl implements AdminService {
     public List<TransactionInfo> getAllTransactions() {
         List<Transaction> transactions = transactionRepository.findAll();
         return transactions.stream()
+                .map(this::convertToTransactionInfo)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TransactionInfo> getAllTransactionsExcludingDemo() {
+        return statTransactions().stream()
                 .map(this::convertToTransactionInfo)
                 .collect(Collectors.toList());
     }
