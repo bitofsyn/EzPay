@@ -14,7 +14,7 @@ EzPay는 사용자가 계좌를 등록하고 송금과 거래 내역을 관리�
 - **Web UI**: [https://ezpay.devfolio-2026.workers.dev/](https://ezpay.devfolio-2026.workers.dev/)
 - **Backend 상태 확인**: [https://ezpay-82sw.onrender.com/health](https://ezpay-82sw.onrender.com/health)
 
-프런트엔드는 Cloudflare Workers, 백엔드는 Render에 배포되어 있습니다. Render 무료 인스턴스는 일정 시간 요청이 없으면 중지되므로 첫 접속 시 응답까지 시간이 걸릴 수 있습니다.
+프런트엔드는 Cloudflare Workers에 배포되어 있고, 웹 사이트는 홈서버의 백엔드를 호출합니다. 위 상태 확인 주소는 Render에 함께 배포한 예비 백엔드입니다. Render 무료 인스턴스는 일정 시간 요청이 없으면 중지되므로 첫 응답까지 시간이 걸릴 수 있습니다.
 
 ## 주요 기능
 
@@ -77,7 +77,7 @@ flowchart LR
     P --> Q[경보 이메일]
 ```
 
-현재 공개된 서비스는 Cloudflare Workers(React), Render(Spring Boot), AWS RDS(PostgreSQL)로 구성되어 있고, Kafka·AI Category Server·모니터링은 로컬 또는 별도 환경에서 실행합니다. 송금 처리 흐름과 위험도 확인 방식은 [시스템 구조 문서](docs/architecture.md)에 정리했습니다.
+현재 공개된 서비스는 Cloudflare Workers(React)와 홈서버(Spring Boot, PostgreSQL)로 구성되어 있고, 예비 백엔드는 Render(Spring Boot)와 Neon(PostgreSQL)에서 실행합니다. Kafka·AI Category Server·모니터링은 로컬 또는 별도 환경에서 실행합니다. 송금 처리 흐름과 위험도 확인 방식은 [시스템 구조 문서](docs/architecture.md)에 정리했습니다.
 
 ## 송금 처리량
 
@@ -85,7 +85,7 @@ flowchart LR
 
 | 조건 | 개선 전 | 개선 후 |
 |---|---|---|
-| DB 왕복 +5ms (운영 RDS 수준) | 6.1 TPS | **33.7 TPS** (5.5배) |
+| DB 왕복 +5ms (측정 당시 운영 DB였던 AWS RDS 수준) | 6.1 TPS | **33.7 TPS** (5.5배) |
 | 로컬 DB | 151 TPS | **541 TPS** (3.6배) |
 | 송금 메일 알림 ON | 1.0 TPS | **20 TPS 이상** (제출률 그대로 처리) |
 

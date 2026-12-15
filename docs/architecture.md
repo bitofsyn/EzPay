@@ -7,9 +7,12 @@
 ```mermaid
 flowchart LR
     A[사용자] --> B[Cloudflare Workers<br/>React Web UI]
-    B --> C[Render<br/>Spring Boot API]
-    C --> D[(AWS RDS<br/>PostgreSQL)]
+    B --> C[홈서버<br/>Spring Boot API]
+    C --> D[(홈서버<br/>PostgreSQL)]
+    E[예비: Render<br/>Spring Boot API] --> F[(Neon<br/>PostgreSQL)]
 ```
+
+웹 사이트는 Cloudflare Tunnel을 거쳐 홈서버의 백엔드를 호출합니다. Render 백엔드는 예비이며, 두 백엔드의 데이터베이스는 서로 분리되어 있습니다.
 
 ## 전체 구성
 

@@ -70,7 +70,7 @@ LM_STUDIO_MODEL=local-model
 
 ### 운영 DB 없이 실행 (로컬 Postgres)
 
-운영 RDS에 연결할 수 없을 때는 `docker-compose.localdb.yml`로 backend를 로컬 PostgreSQL 18에 붙입니다. `docker-compose.yml`과 `backend/.env`는 그대로 두고 DB 연결 정보만 덮어씁니다.
+`backend/.env`에 설정한 외부 DB에 연결할 수 없을 때는 `docker-compose.localdb.yml`로 backend를 로컬 PostgreSQL 18에 붙입니다. `docker-compose.yml`과 `backend/.env`는 그대로 두고 DB 연결 정보만 덮어씁니다.
 
 ```bash
 EZPAY_LOCAL_DB=1 ./start.sh
@@ -83,7 +83,7 @@ docker compose -f docker-compose.yml -f docker-compose.localdb.yml up -d --wait 
 docker compose -f docker-compose.yml -f docker-compose.localdb.yml up -d --no-deps backend
 ```
 
-RDS를 복구한 뒤에는 덮어쓰기 없이 backend를 다시 만들면 원래 DB로 돌아갑니다.
+외부 DB에 다시 연결할 수 있게 되면 덮어쓰기 없이 backend를 다시 만들면 원래 DB로 돌아갑니다.
 
 ```bash
 docker compose up -d --no-deps backend
@@ -159,8 +159,10 @@ main Push → CI 성공 ┬→ Cloudflare Workers 프론트엔드 배포
 | 영역 | 배포 환경 | 배포 방식 |
 |---|---|---|
 | Frontend | Cloudflare Workers | GitHub Actions에서 빌드 후 Wrangler로 배포 |
-| Backend | Render Web Service | GitHub Actions에서 Deploy Hook 호출 |
-| Database | AWS RDS PostgreSQL | Render 환경변수로 연결 정보 주입 |
+| Backend (운영) | home-server Docker Compose | self-hosted runner에서 배포 스크립트 실행 |
+| Backend (예비) | Render Web Service | GitHub Actions에서 Deploy Hook 호출 |
+| Database (운영) | home-server 전용 PostgreSQL | 서버의 비밀값 파일로 연결 정보 주입 |
+| Database (예비) | Neon PostgreSQL | Render 환경변수로 연결 정보 주입 |
 | CI/CD | GitHub Actions | CI 성공 후 CD 실행 |
 
 웹 사이트가 실제로 호출하는 백엔드(`VITE_API_BASE_URL`)는 `ezpay-api.devpathlab.com`입니다. 이 주소는 Cloudflare Tunnel을 거쳐 home-server의 Docker Compose 프로젝트 `ezpay-home`(백엔드와 전용 PostgreSQL)으로 연결됩니다. Render 백엔드는 예비로 함께 배포합니다.
