@@ -27,7 +27,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 관리자 대시보드 통계(사용자·계좌·거래 수, TPS·성공률, 추이, 최근 활동, 거래 로그)에서
+ * 관리자 대시보드 통계(사용자·계좌·거래 수, TPS·성공률, 추이, 최근 활동, 거래 로그)와 사용자 관리 목록에서
  * 둘러보기 체험 계정과 그 거래가 빠지는지 검증한다. 거래 관리용 전체 조회는 그대로 모두 보여준다.
  */
 @SpringBootTest(properties = {
@@ -106,6 +106,13 @@ class AdminDashboardExcludesDemoE2ETest {
         assertThat(adminService.getAllTransactionsExcludingDemo()).hasSize(1);
         // 거래 관리 화면용 전체 조회는 체험 거래도 그대로 보여준다.
         assertThat(adminService.getAllTransactions()).hasSize((int) demoTransactionCount + 1);
+    }
+
+    @Test
+    void userManagementListShowsOnlyRealUsers() {
+        assertThat(adminService.getAllUsers())
+                .extracting(u -> u.getEmail())
+                .containsExactlyInAnyOrder("real-sender@example.com", "real-receiver@example.com");
     }
 
     private User user(String email, String name) {
