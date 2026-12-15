@@ -17,7 +17,9 @@ jobs:
     name: Cloudflare Workers 배포
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'main'
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     environment: production
     defaults:
@@ -57,7 +59,9 @@ jobs:
     name: Render 배포
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'main'
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     environment: production
 
@@ -66,3 +70,28 @@ jobs:
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: curl --fail-with-body --silent --show-error --request POST "$RENDER_DEPLOY_HOOK_URL"
+
+  deploy-home-server:
+    # ezpay-api.devpathlab.com(웹 사이트가 쓰는 백엔드). home-server 의 self-hosted runner 에서 실행한다.
+    # 공개 저장소이므로 main push 로 성공한 CI 에서만 실행하고, runner 라벨은 이 job 에만 쓴다.
+    name: home-server 백엔드 배포
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: [home-server, ezpay-deploy]
+    environment: production
+    timeout-minutes: 30
+
+    steps:
+      - name: 검증된 커밋 체크아웃
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: 이미지 빌드 후 백엔드 교체
+        env:
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: scripts/deploy-home-server.sh "$DEPLOY_SHA"

@@ -152,6 +152,7 @@ Pull Request와 `main` 브랜치 Push 시 GitHub Actions가 프론트엔드 코�
 
 ```text
 main Push → CI 성공 ┬→ Cloudflare Workers 프론트엔드 배포
+                    ├→ home-server 백엔드 배포 (self-hosted runner)
                     └→ Render Deploy Hook을 통한 백엔드 배포
 ```
 
@@ -161,6 +162,18 @@ main Push → CI 성공 ┬→ Cloudflare Workers 프론트엔드 배포
 | Backend | Render Web Service | GitHub Actions에서 Deploy Hook 호출 |
 | Database | AWS RDS PostgreSQL | Render 환경변수로 연결 정보 주입 |
 | CI/CD | GitHub Actions | CI 성공 후 CD 실행 |
+
+웹 사이트가 실제로 호출하는 백엔드(`VITE_API_BASE_URL`)는 `ezpay-api.devpathlab.com`입니다. 이 주소는 Cloudflare Tunnel을 거쳐 home-server의 Docker Compose 프로젝트 `ezpay-home`(백엔드와 전용 PostgreSQL)으로 연결됩니다. Render 백엔드는 예비로 함께 배포합니다.
+
+home-server 배포는 그 서버에 설치한 GitHub Actions self-hosted runner(라벨 `home-server`, `ezpay-deploy`)가 `scripts/deploy-home-server.sh`로 수행합니다.
+
+- 받은 커밋으로 `ezpay-home-backend:<커밋 7자리>` 이미지를 빌드합니다.
+- `/opt/home-server/ezpay-deploy/compose.yml`의 이미지 태그를 바꾸고, 백엔드 컨테이너만 교체합니다. PostgreSQL은 건드리지 않습니다.
+- 헬스 체크에 실패하면 이전 태그로 되돌립니다.
+- 비밀값은 서버의 `/opt/home-server/secrets/ezpay/backend.env`(root 소유)에만 있고, GitHub에는 저장하지 않습니다.
+- 저장소가 공개이므로 runner 작업은 `main` Push로 성공한 CI에서만 실행합니다. 외부 기여자의 PR 워크플로는 모두 승인을 거치도록 설정했습니다.
+
+수동으로 배포해야 할 때는 home-server에서 저장소를 해당 커밋으로 checkout한 뒤 `scripts/deploy-home-server.sh <커밋 SHA>`를 실행합니다.
 
 프론트엔드 빌드에는 배포된 백엔드 주소를 사용하고, 백엔드의 `CORS_ALLOWED_ORIGINS`에는 Cloudflare Workers 주소를 등록합니다. CD는 GitHub `production` 환경의 다음 설정을 사용합니다.
 
