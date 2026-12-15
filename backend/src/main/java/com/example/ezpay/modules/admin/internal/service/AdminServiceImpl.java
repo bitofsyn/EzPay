@@ -383,8 +383,11 @@ public class AdminServiceImpl implements AdminService {
     @Override
     @Transactional(readOnly = true)
     public List<TransferLimitInfo> getAllTransferLimits() {
+        // 둘러보기 체험 계정의 한도는 매일 초기화되므로 송금 한도 관리 목록에 넣지 않는다.
+        Set<Long> realUserIds = statUsers().stream().map(User::getUserId).collect(Collectors.toSet());
         List<TransferLimit> transferLimits = transferLimitService.getAllTransferLimits();
         return transferLimits.stream()
+                .filter(t -> realUserIds.contains(t.getUserId()))
                 .map(this::convertToTransferLimitInfo)
                 .collect(Collectors.toList());
     }

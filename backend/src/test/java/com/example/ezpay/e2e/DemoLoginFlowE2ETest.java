@@ -2,7 +2,12 @@ package com.example.ezpay.e2e;
 
 import com.example.ezpay.modules.demo.DemoAccounts;
 import com.example.ezpay.modules.demo.DemoDataService;
+import com.example.ezpay.modules.risk.repository.RiskTransactionRepository;
+import com.example.ezpay.modules.systemlog.repository.SystemLogRepository;
+import com.example.ezpay.repository.admin.AdminAlertRepository;
 import com.example.ezpay.repository.user.AccountRepository;
+import com.example.ezpay.repository.user.ErrorLogRepository;
+import com.example.ezpay.repository.user.TrainingDataRepository;
 import com.example.ezpay.repository.user.TransactionRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -52,6 +57,11 @@ class DemoLoginFlowE2ETest {
     @Autowired DemoDataService demoDataService;
     @Autowired AccountRepository accountRepository;
     @Autowired TransactionRepository transactionRepository;
+    @Autowired SystemLogRepository systemLogRepository;
+    @Autowired ErrorLogRepository errorLogRepository;
+    @Autowired RiskTransactionRepository riskTransactionRepository;
+    @Autowired AdminAlertRepository adminAlertRepository;
+    @Autowired TrainingDataRepository trainingDataRepository;
 
     private long seededTransactionCount;
 
@@ -154,6 +164,40 @@ class DemoLoginFlowE2ETest {
     }
 
     @Test
+    void demoActivityLeavesNothingInAdminData() throws Exception {
+        long systemLogs = systemLogRepository.count();
+        long errorLogs = errorLogRepository.count();
+        long risks = riskTransactionRepository.count();
+        long alerts = adminAlertRepository.count();
+        long training = trainingDataRepository.count();
+
+        String token = read(mockMvc.perform(post("/users/demo/login")).andReturn())
+                .path("data").path("token").asText();
+        long demoMain = accountId(DemoAccounts.VISITOR_MAIN.accountNumber());
+        long friendMain = accountId(DemoAccounts.FRIEND_MAIN.accountNumber());
+        // 성공 송금(카테고리 직접 수정 → 원래는 AI 학습 데이터로 저장)과 1회 한도(10만원) 초과로 실패하는 송금
+        mockMvc.perform(transfer(token, demoMain, friendMain, "10000", true)).andExpect(status().isAccepted());
+        mockMvc.perform(transfer(token, demoMain, friendMain, "200000", false));
+
+        assertThat(systemLogRepository.count()).isEqualTo(systemLogs);
+        assertThat(errorLogRepository.count()).isEqualTo(errorLogs);
+        assertThat(riskTransactionRepository.count()).isEqualTo(risks);
+        assertThat(adminAlertRepository.count()).isEqualTo(alerts);
+        assertThat(trainingDataRepository.count()).isEqualTo(training);
+
+        // 실회원 송금은 그대로 관리자 시스템 로그와 학습 데이터에 남는다.
+        String email = "real-" + UUID.randomUUID() + "@ezpay.test";
+        register(email);
+        String realToken = login(email);
+        long realFrom = createAccount(realToken, "50000");
+        long realTo = createAccount(realToken, "0");
+        long logsBeforeReal = systemLogRepository.count();
+        mockMvc.perform(transfer(realToken, realFrom, realTo, "10000", true)).andExpect(status().isAccepted());
+        assertThat(systemLogRepository.count()).isGreaterThan(logsBeforeReal);
+        assertThat(trainingDataRepository.count()).isEqualTo(training + 1);
+    }
+
+    @Test
     void resetRestoresBalancesHistoryAndRemovesVisitorAccounts() throws Exception {
         String token = read(mockMvc.perform(post("/users/demo/login")).andReturn())
                 .path("data").path("token").asText();
@@ -187,12 +231,17 @@ class DemoLoginFlowE2ETest {
     }
 
     private RequestBuilder transfer(String token, long from, long to, String amount) {
+        return transfer(token, from, to, amount, false);
+    }
+
+    private RequestBuilder transfer(String token, long from, long to, String amount, boolean categoryEdited) {
         return post("/transaction/transfer")
                 .header("Authorization", bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"fromAccountId": %d, "toAccountId": %d, "amount": %s, "memo": "체험 송금", "category": "식비"}
-                        """.formatted(from, to, amount));
+                        {"fromAccountId": %d, "toAccountId": %d, "amount": %s, "memo": "체험 송금", "category": "식비",
+                         "categoryManuallyEdited": %s}
+                        """.formatted(from, to, amount, categoryEdited));
     }
 
     private void register(String email) throws Exception {

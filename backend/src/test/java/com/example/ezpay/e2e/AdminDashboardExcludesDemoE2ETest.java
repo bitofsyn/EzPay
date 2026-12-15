@@ -9,6 +9,9 @@ import com.example.ezpay.modules.admin.api.dto.RecentActivityLog;
 import com.example.ezpay.modules.admin.internal.service.AdminService;
 import com.example.ezpay.modules.demo.DemoAccounts;
 import com.example.ezpay.modules.demo.DemoDataService;
+import com.example.ezpay.modules.systemlog.entity.LogLevel;
+import com.example.ezpay.modules.systemlog.entity.SystemLog;
+import com.example.ezpay.modules.systemlog.service.SystemLogService;
 import com.example.ezpay.repository.user.AccountRepository;
 import com.example.ezpay.repository.user.TransactionRepository;
 import com.example.ezpay.repository.user.UserRepository;
@@ -22,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,6 +48,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AdminDashboardExcludesDemoE2ETest {
 
     @Autowired AdminService adminService;
+    @Autowired SystemLogService systemLogService;
     @Autowired DemoDataService demoDataService;
     @Autowired UserRepository userRepository;
     @Autowired AccountRepository accountRepository;
@@ -113,6 +118,25 @@ class AdminDashboardExcludesDemoE2ETest {
         assertThat(adminService.getAllUsers())
                 .extracting(u -> u.getEmail())
                 .containsExactlyInAnyOrder("real-sender@example.com", "real-receiver@example.com");
+    }
+
+    @Test
+    void transferLimitsAndSystemLogsLeaveOutDemoAccounts() {
+        assertThat(adminService.getAllTransferLimits())
+                .extracting(l -> l.getUserId())
+                .doesNotContainAnyElementsOf(userRepository.findAll().stream()
+                        .filter(u -> DemoAccounts.isDemoEmail(u.getEmail()))
+                        .map(User::getUserId).toList());
+
+        // 예전 버전이 남긴 둘러보기 로그인 기록은 관리자 시스템 로그 조회에서 빠진다.
+        systemLogService.save(SystemLog.builder().logTime(LocalDateTime.now()).level(LogLevel.INFO)
+                .service("AuthService").message("둘러보기 로그인: " + DemoAccounts.VISITOR.email()).build());
+        systemLogService.save(SystemLog.builder().logTime(LocalDateTime.now()).level(LogLevel.INFO)
+                .service("AuthService").message("로그인 성공: real-sender@example.com").build());
+        assertThat(systemLogService.getRecentLogs(50))
+                .extracting(l -> l.getMessage())
+                .contains("로그인 성공: real-sender@example.com")
+                .noneMatch(m -> m.contains(DemoAccounts.EMAIL_DOMAIN));
     }
 
     private User user(String email, String name) {

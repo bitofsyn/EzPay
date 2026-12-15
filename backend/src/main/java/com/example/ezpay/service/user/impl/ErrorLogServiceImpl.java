@@ -29,13 +29,20 @@ public class ErrorLogServiceImpl implements ErrorLogService {
     }
 
 
+    private static final int ERROR_MESSAGE_MAX_LENGTH = 255;
+
+    private static String truncate(String value, int max) {
+        return value == null || value.length() <= max ? value : value.substring(0, max - 1) + "…";
+    }
+
     // 장애 발생시 로그 추가
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW) // 💡 별도 트랜잭션 적용
     public void logError(String serviceName, String errorMessage, ErrorLogStatus status) {
         ErrorLog log = ErrorLog.builder()
                 .serviceName(serviceName)
-                .errorMessage(errorMessage)
+                // error_message 는 VARCHAR(255). SQL 예외 메시지처럼 긴 값이 오면 로그 저장 자체가 실패하므로 자른다.
+                .errorMessage(truncate(errorMessage, ERROR_MESSAGE_MAX_LENGTH))
                 .status(status)
                 .build();
         errorLogRepository.save(log);

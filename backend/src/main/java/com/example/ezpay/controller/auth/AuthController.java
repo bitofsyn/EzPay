@@ -3,6 +3,7 @@ package com.example.ezpay.controller.auth;
 import com.example.ezpay.modules.auth.api.dto.*;
 import com.example.ezpay.modules.auth.api.facade.AuthFacade;
 import com.example.ezpay.modules.auth.internal.service.RefreshTokenService;
+import com.example.ezpay.modules.demo.DemoAccounts;
 import com.example.ezpay.modules.systemlog.service.SystemLogger;
 import com.example.ezpay.shared.common.dto.CommonResponse;
 import com.example.ezpay.shared.common.enums.AuthProvider;
@@ -210,7 +211,11 @@ public class AuthController {
         clearRefreshCookie(httpResponse);
 
         // 시스템 로그: 로그아웃(INFO). JWT 필터가 세팅한 인증 주체(email)를 읽어 기록한다.
-        systemLogger.info(LOG_SERVICE, "로그아웃: " + currentUser());
+        // 둘러보기 체험 계정의 로그아웃은 남기지 않는다.
+        String user = currentUser();
+        if (!DemoAccounts.isDemoEmail(user)) {
+            systemLogger.info(LOG_SERVICE, "로그아웃: " + user);
+        }
 
         return ResponseEntity.ok(new CommonResponse<>("success", null, "로그아웃 성공"));
     }

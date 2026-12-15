@@ -11,6 +11,7 @@ import com.example.ezpay.shared.common.enums.TransactionStatus;
 import com.example.ezpay.shared.exception.TransferNotCompletedException;
 import com.example.ezpay.shared.messaging.events.TransferEvent;
 import com.example.ezpay.repository.user.*;
+import com.example.ezpay.modules.demo.DemoAccounts;
 import com.example.ezpay.modules.payment.api.dto.AccountOwnerInfo;
 import com.example.ezpay.modules.payment.api.dto.TransferRequest;
 import com.example.ezpay.modules.notification.internal.service.NotificationService;
@@ -75,10 +76,33 @@ public class TransactionServiceImpl implements TransactionService {
     private static final BigDecimal RISK_DANGER_THRESHOLD = new BigDecimal("3000000");
     private static final BigDecimal RISK_CAUTION_THRESHOLD = new BigDecimal("1000000");
 
+    // 둘러보기 체험 계정의 송금은 체험 화면 안에서만 보이게 한다. 관리자 화면에 쌓이는 파이프라인·위험 거래·
+    // 관리자 알림·에러 로그·시스템 로그와 AI 학습 데이터에는 남기지 않는다 (체험↔실회원 송금은 막혀 있다).
+    private static boolean isDemo(Accounts account) {
+        return account != null && account.getUser() != null && DemoAccounts.isDemoEmail(account.getUser().getEmail());
+    }
+
+    private void adminErrorLog(boolean demo, String service, String message) {
+        if (!demo) errorLogService.logError(service, message, ErrorLogStatus.UNRESOLVED);
+    }
+
+    private void adminLogInfo(boolean demo, String service, String message) {
+        if (!demo) systemLogger.info(service, message);
+    }
+
+    private void adminLogWarn(boolean demo, String service, String message) {
+        if (!demo) systemLogger.warn(service, message);
+    }
+
+    private void adminLogError(boolean demo, String service, String message) {
+        if (!demo) systemLogger.error(service, message);
+    }
+
     // 송금 처리 각 단계를 파이프라인 SSE 채널로 브로드캐스트한다.
     // 송금 성공/실패를 절대 깨지 않도록 예외는 삼킨다.
     private void broadcastPipeline(Long txId, Accounts from, Accounts to, BigDecimal amount,
                                    long startedAtMs, PipelineStage stage, PipelineStageStatus status, String message) {
+        if (isDemo(from)) return;
         try {
             eventBroadcaster.broadcastToSse(PIPELINE_CHANNEL, TransactionPipelineEvent.of(
                     "TX" + txId, stage, status,
@@ -114,7 +138,7 @@ public class TransactionServiceImpl implements TransactionService {
     // 탐지는 부가 기능이므로 실패해도 송금 성공 흐름을 깨지 않는다.
     private void detectRisk(Transaction transaction, Accounts fromAccount, Accounts toAccount, BigDecimal amount) {
         try {
-            if (amount == null) return;
+            if (amount == null || isDemo(fromAccount)) return;
 
             RiskLevel level;
             String reason;
@@ -142,6 +166,8 @@ public class TransactionServiceImpl implements TransactionService {
     // 위험 거래를 관리자 검토 큐(RiskTransaction)에 적재한다. 사후 모니터링과 사전 FDS 차단/보류가 공유한다.
     private void recordRisk(Transaction transaction, Accounts fromAccount, Accounts toAccount, BigDecimal amount,
                             RiskLevel level, String reason, RiskTransactionStatus status) {
+        // 체험 송금도 FDS 판정(차단·보류)은 그대로 받지만, 관리자 검토 큐와 관리자 알림에는 올리지 않는다.
+        if (isDemo(fromAccount)) return;
         RiskTransaction risk = RiskTransaction.builder()
                 .transactionId("TX" + transaction.getTransactionId())
                 .level(level)
@@ -189,6 +215,8 @@ public class TransactionServiceImpl implements TransactionService {
         if (existing != null) {
             return existing;
         }
+
+        final boolean demo = isDemo(fromAccount);
 
         Transaction transaction = Transaction.builder()
                 .requestId(event.getRequestId())
@@ -301,7 +329,7 @@ public class TransactionServiceImpl implements TransactionService {
                     );
                 }
             } catch (Exception notifyError) {
-                errorLogService.logError("Notification", "이메일 발송 실패: " + notifyError.getMessage(), ErrorLogStatus.UNRESOLVED);
+                adminErrorLog(demo, "Notification", "이메일 발송 실패: " + notifyError.getMessage());
             }
 
             // 알림 피드 저장 + 실시간(SSE) 전송 (실패해도 송금은 성공 처리)
@@ -323,26 +351,28 @@ public class TransactionServiceImpl implements TransactionService {
                         String.format("%s님으로부터 %s 입금", sender.getName(), amountText)
                 );
             } catch (Exception feedError) {
-                errorLogService.logError("Notification", "알림 피드 저장 실패: " + feedError.getMessage(), ErrorLogStatus.UNRESOLVED);
+                adminErrorLog(demo, "Notification", "알림 피드 저장 실패: " + feedError.getMessage());
             }
 
             try {
-                if (event.isCategoryManuallyEdited()) {
+                if (!demo && event.isCategoryManuallyEdited()) {
                     TrainingData trainingData = new TrainingData();
+                    // user_id 는 NOT NULL 이다. 비워 두면 저장이 실패하고 송금 트랜잭션까지 롤백된다.
+                    trainingData.setUser(fromAccount.getUser());
                     trainingData.setMemo(event.getMemo());
                     trainingData.setReceiverName(toAccount.getUser().getName());
                     trainingData.setCategory(event.getCategory());
                     trainingDataRepository.save(trainingData);
                 }
             } catch (Exception trainingError) {
-                errorLogService.logError("TrainingData", "학습데이터 저장 실패: " + trainingError.getMessage(), ErrorLogStatus.UNRESOLVED);
+                adminErrorLog(demo, "TrainingData", "학습데이터 저장 실패: " + trainingError.getMessage());
             }
 
             // AI 이상거래 탐지: 고액 송금을 관리자 검토 큐(위험 거래)에 적재한다.
             detectRisk(saved, fromAccount, toAccount, event.getAmount());
 
             // 시스템 로그: 송금 완료(INFO)
-            systemLogger.info(LOG_SERVICE, String.format(
+            adminLogInfo(demo, LOG_SERVICE, String.format(
                     "송금 완료: TX%d #%d → #%d ₩%,d",
                     saved.getTransactionId(), fromAccount.getAccountId(),
                     toAccount.getAccountId(), event.getAmount().longValue()));
@@ -355,8 +385,8 @@ public class TransactionServiceImpl implements TransactionService {
             transactionRepository.save(transaction);
             broadcastPipelineAfterCommit(transaction.getTransactionId(), fromAccount, toAccount, event.getAmount(),
                     pipelineStart, PipelineStage.RISK_CHECK, PipelineStageStatus.FAILED, e.getMessage());
-            errorLogService.logError("Fraud Detection", "송금 차단(FDS): " + e.getMessage(), ErrorLogStatus.UNRESOLVED);
-            systemLogger.warn(LOG_SERVICE_RISK, String.format(
+            adminErrorLog(demo, "Fraud Detection", "송금 차단(FDS): " + e.getMessage());
+            adminLogWarn(demo, LOG_SERVICE_RISK, String.format(
                     "송금 차단(FDS): TX%d - %s", transaction.getTransactionId(), e.getMessage()));
             return transaction;
         } catch (FraudHeldException e) {
@@ -366,7 +396,7 @@ public class TransactionServiceImpl implements TransactionService {
             transactionRepository.save(transaction);
             broadcastPipelineAfterCommit(transaction.getTransactionId(), fromAccount, toAccount, event.getAmount(),
                     pipelineStart, PipelineStage.RISK_CHECK, PipelineStageStatus.FAILED, e.getMessage());
-            systemLogger.warn(LOG_SERVICE_RISK, String.format(
+            adminLogWarn(demo, LOG_SERVICE_RISK, String.format(
                     "송금 보류(FDS 장애): TX%d - %s", transaction.getTransactionId(), e.getMessage()));
             return transaction;
         } catch (CustomNotFoundException | TransferLimitExceededException | IllegalArgumentException e) {
@@ -376,15 +406,15 @@ public class TransactionServiceImpl implements TransactionService {
             // 검증 단계에서 차단(실패) 처리
             broadcastPipelineAfterCommit(transaction.getTransactionId(), fromAccount, toAccount, event.getAmount(),
                     pipelineStart, PipelineStage.RISK_CHECK, PipelineStageStatus.FAILED, e.getMessage());
-            errorLogService.logError("Transaction Service", e.getMessage(), ErrorLogStatus.UNRESOLVED);
+            adminErrorLog(demo, "Transaction Service", e.getMessage());
             // 시스템 로그: 검증 단계 차단(WARN)
-            systemLogger.warn(LOG_SERVICE, String.format(
+            adminLogWarn(demo, LOG_SERVICE, String.format(
                     "송금 차단: TX%d - %s", transaction.getTransactionId(), e.getMessage()));
             return transaction;
         } catch (Exception e) {
-            errorLogService.logError("Transaction Service", "알수 없는 오류 발생:" + e.getMessage(), ErrorLogStatus.UNRESOLVED);
+            adminErrorLog(demo, "Transaction Service", "알수 없는 오류 발생:" + e.getMessage());
             // 시스템 로그: 알 수 없는 오류(ERROR)
-            systemLogger.error(LOG_SERVICE, String.format(
+            adminLogError(demo, LOG_SERVICE, String.format(
                     "송금 처리 오류: TX%d - %s", transaction.getTransactionId(), e.getMessage()));
             throw e;
         }

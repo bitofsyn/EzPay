@@ -1,5 +1,6 @@
 package com.example.ezpay.modules.systemlog.service;
 
+import com.example.ezpay.modules.demo.DemoAccounts;
 import com.example.ezpay.modules.realtime.EventBroadcaster;
 import com.example.ezpay.modules.systemlog.dto.SystemLogInfo;
 import com.example.ezpay.modules.systemlog.entity.SystemLog;
@@ -25,7 +26,9 @@ public class SystemLogServiceImpl implements SystemLogService {
     @Transactional(readOnly = true)
     public List<SystemLogInfo> getRecentLogs(int limit) {
         int size = limit > 0 ? limit : 30;
-        return systemLogRepository.findAllByOrderByLogTimeDesc(PageRequest.of(0, size)).stream()
+        // 예전에 남은 둘러보기 로그인 기록 등 체험 계정이 적힌 로그는 관리자 화면에 내보내지 않는다.
+        return systemLogRepository.findByMessageNotContainingOrderByLogTimeDesc(
+                        DemoAccounts.EMAIL_DOMAIN, PageRequest.of(0, size)).stream()
                 .map(SystemLogInfo::from)
                 .toList();
     }

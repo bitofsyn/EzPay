@@ -150,7 +150,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         userFacade.recordLogin(user.getUserId(), ipAddress, deviceInfo);
         String token = jwtUtil.generateToken(user);
-        systemLogger.info(LOG_SERVICE, String.format("둘러보기 로그인: %s (%s, %s)", email, ipAddress, deviceInfo));
+        // 둘러보기 로그인은 관리자 시스템 로그에 남기지 않는다 (방문자 수만큼 쌓여 실제 활동을 가린다).
 
         return new LoginResponse(token, user.getUserId(), user.getEmail(), user.getName(), user.getRole(), null);
     }
