@@ -12,9 +12,10 @@ EzPay는 사용자가 계좌를 등록하고 송금과 거래 내역을 관리�
 ## 배포 주소
 
 - **Web UI**: [https://ezpay.devfolio-2026.workers.dev/](https://ezpay.devfolio-2026.workers.dev/)
-- **Backend 상태 확인**: [https://ezpay-82sw.onrender.com/health](https://ezpay-82sw.onrender.com/health)
+- **Backend 상태 확인**: [https://ezpay-api.devpathlab.com/health](https://ezpay-api.devpathlab.com/health)
+- **예비 Backend(Render) 상태 확인**: [https://ezpay-82sw.onrender.com/health](https://ezpay-82sw.onrender.com/health)
 
-프런트엔드는 Cloudflare Workers에 배포되어 있고, 웹 사이트는 홈서버의 백엔드를 호출합니다. 위 상태 확인 주소는 Render에 함께 배포한 예비 백엔드입니다. Render 무료 인스턴스는 일정 시간 요청이 없으면 중지되므로 첫 응답까지 시간이 걸릴 수 있습니다.
+프런트엔드는 Cloudflare Workers에 배포되어 있고, 웹 사이트는 홈서버의 백엔드를 호출합니다. Render에는 예비 백엔드를 함께 배포합니다. Render 무료 인스턴스는 일정 시간 요청이 없으면 중지되므로 예비 백엔드의 첫 응답에는 시간이 걸릴 수 있습니다.
 
 ## 주요 기능
 
@@ -101,7 +102,7 @@ flowchart LR
 | Database | PostgreSQL, H2, Flyway |
 | Messaging | Apache Kafka |
 | Monitoring | Spring Actuator, Micrometer, Prometheus, Alertmanager, Grafana |
-| Infrastructure | Docker, Docker Compose, Nginx |
+| Infrastructure | Docker, Docker Compose, Cloudflare Workers·Tunnel, Render |
 
 ## 빠른 시작
 

@@ -2,7 +2,7 @@
 
 ## 도입 목적
 
-기존에는 Hibernate의 `ddl-auto: update`가 실행 시점에 운영 데이터베이스 스키마를 변경했습니다. 이 방식은 변경 순서와 적용 이력을 명확하게 추적하기 어렵기 때문에 Flyway로 스키마 버전을 관리합니다.
+도입 전에는 Hibernate의 `ddl-auto: update`가 실행 시점에 운영 데이터베이스 스키마를 변경했습니다. 이 방식은 변경 순서와 적용 이력을 명확하게 추적하기 어려워 Flyway로 스키마 버전을 관리합니다.
 
 Flyway 도입 이후 Hibernate는 엔티티와 데이터베이스 구조가 일치하는지만 검증합니다.
 
@@ -25,15 +25,16 @@ backend/src/main/resources/db/migration/
 
 ```text
 V1__initial_schema.sql
-V2__add_transaction_index.sql
-V3__add_notification_status.sql
+V2__add_email_delivery_history.sql
+V3__add_refresh_tokens.sql
+V4__add_oauth_states.sql
 ```
 
 이미 적용된 파일은 수정하지 않습니다. 변경이 필요하면 반드시 다음 버전 파일을 추가합니다. Flyway는 적용된 파일의 체크섬을 저장하므로 기존 파일을 수정하면 애플리케이션 시작 시 검증 오류가 발생합니다.
 
 ## 기존 운영 데이터베이스 처리
 
-Render의 기존 PostgreSQL에는 이미 Hibernate가 생성한 테이블이 있습니다. `baseline-on-migrate: true`와 `baseline-version: 1` 설정으로 기존 스키마를 버전 1 기준점으로 등록합니다.
+Flyway 도입 전에 만든 데이터베이스에는 이미 Hibernate가 생성한 테이블이 있습니다. `baseline-on-migrate: true`와 `baseline-version: 1` 설정으로 기존 스키마를 버전 1 기준점으로 등록합니다.
 
 - 기존 데이터베이스: 현재 스키마를 버전 1로 기록하고 `V1`을 다시 실행하지 않습니다.
 - 비어 있는 데이터베이스: `V1__initial_schema.sql`을 실행해 전체 초기 스키마를 생성합니다.
@@ -51,7 +52,7 @@ Render의 기존 PostgreSQL에는 이미 Hibernate가 생성한 테이블이 있
 예를 들어 컬럼을 추가할 때는 다음과 같이 작성합니다.
 
 ```sql
--- V2__add_transaction_reference.sql
+-- V5__add_transaction_reference.sql
 ALTER TABLE transactions
     ADD COLUMN external_reference VARCHAR(100);
 

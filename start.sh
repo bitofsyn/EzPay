@@ -3,8 +3,8 @@
 #   - 앱 스택        : docker-compose.yml (backend / frontend / ai-category / kafka / zookeeper / mlflow)
 #   - 모니터링 스택  : docker-compose-monitoring.yml (prometheus / grafana)
 #
-# 사용법: ./start.sh                  # 운영 DB(backend/.env 의 RDS) 사용
-#         EZPAY_LOCAL_DB=1 ./start.sh # 로컬 Postgres 사용 (RDS 장애·오프라인 개발 시)
+# 사용법: ./start.sh                  # backend/.env 의 외부 DB 사용
+#         EZPAY_LOCAL_DB=1 ./start.sh # 로컬 Postgres 사용 (외부 DB 장애·오프라인 개발 시)
 set -euo pipefail
 
 # 스크립트 위치를 프로젝트 루트로 사용 (어디서 실행하든 동일하게 동작)
@@ -23,7 +23,7 @@ fi
 APP_COMPOSE="docker-compose.yml"
 MONITORING_COMPOSE="docker-compose-monitoring.yml"
 
-# EZPAY_LOCAL_DB=1 이면 운영 RDS 대신 로컬 Postgres(docker-compose.localdb.yml)를 함께 쓴다.
+# EZPAY_LOCAL_DB=1 이면 외부 DB 대신 로컬 Postgres(docker-compose.localdb.yml)를 함께 쓴다.
 APP_COMPOSE_ARGS=(-f "$APP_COMPOSE")
 if [[ "${EZPAY_LOCAL_DB:-0}" == "1" ]]; then
   APP_COMPOSE_ARGS+=(-f docker-compose.localdb.yml)

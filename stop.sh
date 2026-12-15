@@ -23,7 +23,7 @@ fi
 APP_COMPOSE="docker-compose.yml"
 MONITORING_COMPOSE="docker-compose-monitoring.yml"
 
-# EZPAY_LOCAL_DB=1 이면 운영 RDS 대신 로컬 Postgres(docker-compose.localdb.yml)를 함께 쓴다.
+# EZPAY_LOCAL_DB=1 이면 외부 DB 대신 로컬 Postgres(docker-compose.localdb.yml)를 함께 쓴다.
 APP_COMPOSE_ARGS=(-f "$APP_COMPOSE")
 if [[ "${EZPAY_LOCAL_DB:-0}" == "1" ]]; then
   APP_COMPOSE_ARGS+=(-f docker-compose.localdb.yml)
