@@ -63,7 +63,7 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/actuator/prometheus").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/users/signup", "/users/login",
+                        .requestMatchers(HttpMethod.POST, "/users/signup", "/users/login", "/users/demo/login",
                                 "/users/find-email", "/users/oauth/*/login",
                                 "/users/oauth/*/prepare",
                                 "/users/token/refresh", "/users/logout").permitAll()

@@ -49,6 +49,7 @@ api.interceptors.response.use(
     const config = error.config as RetryableConfig | undefined;
     const status = error.response?.status;
     const isAuthEndpoint = config?.url?.includes("/users/login")
+      || config?.url?.includes("/users/demo/login")
       || config?.url?.includes("/users/oauth/")
       || config?.url?.includes("/users/token/refresh");
     if (!config || config._retry || isAuthEndpoint || status !== 401 || !getToken()) {

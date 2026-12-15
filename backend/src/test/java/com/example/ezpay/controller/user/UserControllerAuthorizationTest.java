@@ -1,5 +1,6 @@
 package com.example.ezpay.controller.user;
 
+import com.example.ezpay.modules.demo.DemoGuard;
 import com.example.ezpay.modules.user.api.dto.UserInfo;
 import com.example.ezpay.modules.user.api.facade.UserFacade;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ class UserControllerAuthorizationTest {
     @Test
     void rejectsAccessToAnotherUsersProfile() {
         UserFacade userFacade = mock(UserFacade.class);
-        UserController controller = new UserController(userFacade);
+        UserController controller = new UserController(userFacade, mock(DemoGuard.class));
         TestingAuthenticationToken authentication =
                 new TestingAuthenticationToken("user@example.com", null,
                         List.of(new SimpleGrantedAuthority("ROLE_USER")));

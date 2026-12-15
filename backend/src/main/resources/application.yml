@@ -170,6 +170,10 @@ sentry:
 ezpay:
   kafka:
     enabled: ${EZPAY_KAFKA_ENABLED:false}
+  # 로그인 화면의 "둘러보기" 버튼. 켜면 비밀번호 없이 체험 계정으로 들어오고, 체험 데이터는 기동 시와 매일 정해진 시각에 초기화된다.
+  demo:
+    login-enabled: ${DEMO_LOGIN_ENABLED:false}
+    reset-cron: ${DEMO_RESET_CRON:0 0 4 * * *}
   notification:
     admin-email: ${ADMIN_ALERT_EMAIL:${SMTP_USERNAME:}}
     email:

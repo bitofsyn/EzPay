@@ -15,6 +15,9 @@ public interface AuthFacade {
     // 로그인
     LoginResponse login(LoginRequest request, String ipAddress, String deviceInfo);
 
+    // 둘러보기 (비밀번호 없는 체험 계정 로그인)
+    LoginResponse demoLogin(String ipAddress, String deviceInfo);
+
     // 소셜 로그인 (카카오/네이버)
     LoginResponse oauthLogin(AuthProvider provider, OAuthLoginRequest request, String ipAddress, String deviceInfo);
 

@@ -4,6 +4,10 @@ import com.example.ezpay.model.user.Notification;
 import com.example.ezpay.model.user.TransferLimit;
 import com.example.ezpay.model.user.User;
 import com.example.ezpay.modules.auth.api.dto.*;
+import com.example.ezpay.modules.demo.DemoAccounts;
+import com.example.ezpay.modules.demo.DemoDataService;
+import com.example.ezpay.modules.demo.DemoProperties;
+import org.springframework.security.access.AccessDeniedException;
 import com.example.ezpay.modules.systemlog.service.SystemLogger;
 import com.example.ezpay.modules.user.api.facade.UserFacade;
 import com.example.ezpay.repository.user.NotificationRepository;
@@ -33,6 +37,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final JwtUtil jwtUtil;
     private final UserFacade userFacade;
     private final SystemLogger systemLogger;
+    private final DemoProperties demoProperties;
+    private final DemoDataService demoDataService;
 
     // 관리자 시스템 로그 화면에 표시되는 서비스 이름
     private static final String LOG_SERVICE = "AuthService";
@@ -127,6 +133,26 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 user.getRole(),
                 null
         );
+    }
+
+    @Override
+    @Transactional
+    public LoginResponse demoLogin(String ipAddress, String deviceInfo) {
+        if (!demoProperties.loginEnabled()) {
+            throw new AccessDeniedException("둘러보기를 사용할 수 없습니다.");
+        }
+        String email = DemoAccounts.VISITOR.email();
+        User user = userRepository.findByEmail(email).orElseGet(() -> {
+            // 기동 시 초기화가 실패했던 경우에 대비해 첫 방문 때 다시 만든다.
+            demoDataService.reset();
+            return userRepository.findByEmail(email).orElseThrow();
+        });
+
+        userFacade.recordLogin(user.getUserId(), ipAddress, deviceInfo);
+        String token = jwtUtil.generateToken(user);
+        systemLogger.info(LOG_SERVICE, String.format("둘러보기 로그인: %s (%s, %s)", email, ipAddress, deviceInfo));
+
+        return new LoginResponse(token, user.getUserId(), user.getEmail(), user.getName(), user.getRole(), null);
     }
 
     @Override

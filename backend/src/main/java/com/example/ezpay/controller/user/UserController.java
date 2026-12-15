@@ -1,5 +1,7 @@
 package com.example.ezpay.controller.user;
 
+import com.example.ezpay.modules.demo.DemoGuard;
+
 import com.example.ezpay.modules.user.api.dto.LoginHistoryInfo;
 import com.example.ezpay.modules.user.api.dto.UserInfo;
 import com.example.ezpay.modules.user.api.dto.UserUpdateRequest;
@@ -20,9 +22,11 @@ import java.util.List;
 public class UserController {
 
     private final UserFacade userFacade;
+    private final DemoGuard demoGuard;
 
-    public UserController(UserFacade userFacade) {
+    public UserController(UserFacade userFacade, DemoGuard demoGuard) {
         this.userFacade = userFacade;
+        this.demoGuard = demoGuard;
     }
 
     // 사용자 정보
@@ -52,6 +56,7 @@ public class UserController {
     public ResponseEntity<CommonResponse<UserInfo>> updateUser(@PathVariable Long id, @Valid @RequestBody UserUpdateRequest request,
                                                                 Authentication authentication) {
         requireCurrentUser(id, authentication);
+        demoGuard.requireNotDemo(authentication.getName(), "둘러보기 계정은 회원 정보를 바꿀 수 없습니다.");
         UserInfo userInfo = userFacade.updateUser(id, request);
         CommonResponse<UserInfo> response = new CommonResponse<>(
                 "success", userInfo, "User updated successfully"
@@ -63,6 +68,7 @@ public class UserController {
     @DeleteMapping("/{id}")
     public ResponseEntity<CommonResponse<String>> deleteUser(@PathVariable Long id, Authentication authentication) {
         requireCurrentUser(id, authentication);
+        demoGuard.requireNotDemo(authentication.getName(), "둘러보기 계정은 탈퇴할 수 없습니다.");
         userFacade.deleteUser(id);
         CommonResponse<String> response = new CommonResponse<>(
                 "success", null, "User deleted successfully"

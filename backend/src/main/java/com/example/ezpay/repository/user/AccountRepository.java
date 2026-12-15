@@ -23,6 +23,10 @@ public interface AccountRepository extends JpaRepository<Accounts, Long> {
 
     List<Accounts> findByUser(User user);
 
+    // 트랜잭션 밖(컨트롤러)에서도 지연 로딩 없이 계좌 소유자를 확인할 수 있게 이메일만 조회한다.
+    @Query("select u.email from Accounts a join a.user u where a.accountId = :accountId")
+    Optional<String> findOwnerEmailByAccountId(@Param("accountId") Long accountId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
     @Query("select a from Accounts a where a.accountId = :accountId")

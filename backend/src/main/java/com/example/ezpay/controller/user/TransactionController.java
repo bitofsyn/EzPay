@@ -1,5 +1,7 @@
 package com.example.ezpay.controller.user;
 
+import com.example.ezpay.modules.demo.DemoGuard;
+
 import com.example.ezpay.shared.exception.CustomNotFoundException;
 import com.example.ezpay.shared.exception.TransferLimitExceededException;
 import com.example.ezpay.shared.exception.TransferNotCompletedException;
@@ -24,12 +26,14 @@ import java.util.List;
 public class TransactionController {
     private final TransactionService transactionService;
     private final AccountService accountService;
+    private final DemoGuard demoGuard;
 
     // 송금 요청
     @PostMapping("/transfer")
     public ResponseEntity<CommonResponse<String>> transfer(Authentication authentication,
                                                             @Valid @RequestBody TransferRequest transferRequest) {
         accountService.requireOwnedAccount(authentication.getName(), transferRequest.getFromAccountId());
+        demoGuard.requireTransferAllowed(authentication.getName(), transferRequest.getToAccountId());
         try {
             String requestId = transactionService.transferMoney(transferRequest);
             return ResponseEntity.status(HttpStatus.ACCEPTED)

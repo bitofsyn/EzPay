@@ -12,6 +12,9 @@ export interface UserData {
   role?: UserRole;
 }
 
+/** 둘러보기 체험 계정 이메일 도메인 (백엔드 DemoAccounts.EMAIL_DOMAIN 과 같아야 한다) */
+export const DEMO_EMAIL_DOMAIN = '@demo.ezpay.invalid';
+
 /**
  * 사용자 데이터를 스토리지에 저장
  */
@@ -40,6 +43,10 @@ export const getUserData = (): UserData | null => {
     return null;
   }
 };
+
+/** 현재 로그인한 사용자가 둘러보기 체험 계정인지 */
+export const isDemoUser = (): boolean =>
+  getUserData()?.email?.toLowerCase().endsWith(DEMO_EMAIL_DOMAIN) ?? false;
 
 export const updateStoredUserData = (partial: Partial<UserData>): void => {
   const storages = [localStorage, sessionStorage];

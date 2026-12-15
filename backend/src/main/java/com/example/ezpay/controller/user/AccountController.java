@@ -1,5 +1,7 @@
 package com.example.ezpay.controller.user;
 
+import com.example.ezpay.modules.demo.DemoGuard;
+
 import com.example.ezpay.model.user.Accounts;
 import com.example.ezpay.modules.account.api.dto.AccountCreateRequest;
 import com.example.ezpay.modules.account.api.dto.AccountResponse;
@@ -19,10 +21,13 @@ import java.util.List;
 public class AccountController {
     private final AccountService accountService;
     private final TransactionService transactionService;
+    private final DemoGuard demoGuard;
 
-    public AccountController(AccountService accountService, TransactionService transactionService) {
+    public AccountController(AccountService accountService, TransactionService transactionService,
+                             DemoGuard demoGuard) {
         this.accountService = accountService;
         this.transactionService = transactionService;
+        this.demoGuard = demoGuard;
     }
 
     // 계좌등록
@@ -53,6 +58,7 @@ public class AccountController {
     @DeleteMapping("/{accountId}")
     public ResponseEntity<CommonResponse<String>> deleteAccount(Authentication authentication,
                                                                  @PathVariable Long accountId) {
+        demoGuard.requireDeletableAccount(authentication.getName(), accountId);
         accountService.deleteAccount(authentication.getName(), accountId);
         return ResponseEntity.ok(new CommonResponse<>("success", "Account deleted", "DELETE SUCCESS"));
     }

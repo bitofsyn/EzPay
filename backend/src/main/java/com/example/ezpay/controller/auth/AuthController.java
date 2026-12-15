@@ -79,6 +79,24 @@ public class AuthController {
     }
 
     /**
+     * 둘러보기: 비밀번호 없이 체험 계정 세션을 발급한다 (ezpay.demo.login-enabled=true 일 때만).
+     */
+    @PostMapping("/demo/login")
+    public ResponseEntity<CommonResponse<LoginResponse>> demoLogin(
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
+
+        LoginResponse authenticated = authFacade.demoLogin(extractClientIp(httpRequest), parseDeviceInfo(httpRequest));
+        RefreshSession session = refreshTokenService.issueForEmail(authenticated.getEmail());
+        LoginResponse response = session.loginResponse();
+
+        addJwtCookie(httpResponse, response.getToken());
+        addRefreshCookie(httpResponse, session.refreshToken());
+
+        return ResponseEntity.ok(new CommonResponse<>("success", response, "둘러보기 로그인 성공"));
+    }
+
+    /**
      * 소셜 로그인 (카카오/네이버)
      * 프론트가 제공자에게 받은 authorization code 를 전달하면, 백엔드가 토큰 교환·회원 식별/생성 후
      * 일반 로그인과 동일한 형태(JWT 포함)로 응답한다.

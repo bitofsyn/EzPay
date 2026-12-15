@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Bell } from "lucide-react";
 import UserSidebar from "./UserSidebar";
 import { navigateToAdminDashboard } from "../utils/adminView";
+import { isDemoUser } from "../utils/storage";
 
 const todayLabel = new Date().toLocaleDateString("ko-KR", {
   year: "numeric",
@@ -106,6 +107,15 @@ const UserShell = ({
               </div>
             </div>
           </header>
+
+          {isDemoUser() && (
+            <div
+              role="status"
+              className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs font-medium text-amber-800 sm:px-6 lg:px-8"
+            >
+              둘러보기 중입니다. 체험 데이터는 매일 새벽 4시에 처음 상태로 돌아가며, 송금은 김민수·이서연 등 체험 계좌로만 할 수 있습니다.
+            </div>
+          )}
 
           <main className="flex flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8">
             <div className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-5">

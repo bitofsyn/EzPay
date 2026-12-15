@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
-import { login } from "../api/UserAPI";
+import { demoLogin, login } from "../api/UserAPI";
 import { loginSchema } from "../validations/authSchemas";
 import { LoginFormData } from "../types";
 import { handleApiError } from "../utils/errorHandler";
@@ -357,6 +357,7 @@ function LoginForm() {
   const navigate = useNavigate();
   const [serverError, setServerError] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isDemoLoading, setIsDemoLoading] = useState<boolean>(false);
   const [keepLogin, setKeepLogin] = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [socialProvider, setSocialProvider] = useState<SocialProvider>(null);
@@ -399,6 +400,31 @@ function LoginForm() {
     }
   };
 
+  // 둘러보기: 비밀번호 없이 체험 계정으로 들어간다. 세션은 브라우저를 닫으면 사라지게 sessionStorage 에 둔다.
+  const handleDemoLogin = async () => {
+    if (isDemoLoading || isLoading) return;
+    setIsDemoLoading(true);
+    setServerError("");
+    try {
+      const res = await demoLogin();
+      if (res.status === "success" && res.data?.userId) {
+        if (res.data.token) saveToken(res.data.token, false);
+        if (res.data.csrfToken) saveCsrfToken(res.data.csrfToken, false);
+        saveUserData(
+          { userId: res.data.userId, email: res.data.email, name: res.data.name, role: res.data.role || "USER" },
+          false
+        );
+        navigate("/dashboard");
+      } else {
+        setServerError("둘러보기를 시작하지 못했습니다. 잠시 후 다시 시도해주세요.");
+      }
+    } catch (err: unknown) {
+      setServerError(handleApiError(err));
+    } finally {
+      setIsDemoLoading(false);
+    }
+  };
+
   const handleKakaoLogin = () => setSocialProvider("kakao");
   const handleNaverLogin = () => setSocialProvider("naver");
   const handleBackToLogin = () => setSocialProvider(null);
@@ -431,6 +457,36 @@ function LoginForm() {
               <p className="text-sm text-gray-500 mt-1">
                 계정에 로그인하여 금융 대시보드를 확인하세요.
               </p>
+            </div>
+
+            {/* 둘러보기 (계정 없이 체험) */}
+            <div className="mb-6 rounded-xl border border-blue-100 bg-blue-50 p-4">
+              <p className="text-sm font-semibold text-blue-900">계정 없이 먼저 둘러보세요</p>
+              <p className="mt-1 text-xs leading-relaxed text-blue-800/80">
+                체험 계좌와 석 달치 거래 내역이 준비되어 있습니다. 송금도 직접 해볼 수 있어요.
+              </p>
+              <button
+                type="button"
+                onClick={handleDemoLogin}
+                disabled={isDemoLoading || isLoading}
+                aria-label={isDemoLoading ? "둘러보기 준비 중" : "둘러보기"}
+                className={[
+                  "mt-3 w-full rounded-xl py-2.5 text-sm font-semibold transition-all",
+                  "focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2",
+                  isDemoLoading
+                    ? "cursor-not-allowed bg-blue-300 text-white"
+                    : "bg-blue-600 text-white hover:bg-blue-700 active:scale-[0.98]",
+                ].join(" ")}
+              >
+                {isDemoLoading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <Spinner color="#fff" />
+                    둘러보기 준비 중...
+                  </span>
+                ) : (
+                  "둘러보기"
+                )}
+              </button>
             </div>
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">

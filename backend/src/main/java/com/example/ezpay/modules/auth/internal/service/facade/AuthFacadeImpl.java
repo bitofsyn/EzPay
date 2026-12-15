@@ -28,12 +28,21 @@ public class AuthFacadeImpl implements AuthFacade {
     }
 
     @Override
+    public LoginResponse demoLogin(String ipAddress, String deviceInfo) {
+        return authenticationService.demoLogin(ipAddress, deviceInfo);
+    }
+
+    @Override
     public LoginResponse oauthLogin(AuthProvider provider, OAuthLoginRequest request, String ipAddress, String deviceInfo) {
         return oauthService.login(provider, request, ipAddress, deviceInfo);
     }
 
     @Override
     public void initiatePasswordReset(String email) {
+        // 체험 계정은 받을 수 없는 메일 주소다. 존재 여부를 드러내지 않도록 일반 요청과 같은 성공 응답만 준다.
+        if (com.example.ezpay.modules.demo.DemoAccounts.isDemoEmail(email)) {
+            return;
+        }
         PasswordResetRequest request = new PasswordResetRequest();
         request.setEmail(email);
         passwordResetService.createPasswordResetRequest(request);

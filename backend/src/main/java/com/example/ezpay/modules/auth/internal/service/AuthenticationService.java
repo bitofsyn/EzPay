@@ -17,6 +17,9 @@ public interface AuthenticationService {
      */
     LoginResponse login(LoginRequest request, String ipAddress, String deviceInfo);
 
+    // 둘러보기: 비밀번호 없이 체험 계정으로 로그인
+    LoginResponse demoLogin(String ipAddress, String deviceInfo);
+
     /**
      * 이메일 찾기
      */
