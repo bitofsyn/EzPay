@@ -75,15 +75,21 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          # 캐시 이름은 아래 파일들의 해시다. 이 파일을 넣어 Security 워크플로와 이름이 겹치지 않게 한다.
-          cache: gradle
-          cache-dependency-path: |
-            backend/**/*.gradle*
-            backend/**/gradle-wrapper.properties
-            .github/workflows/ci.yml
+
+      # setup-java 의 캐시는 빌드 설정이 조금만 바뀌어도 처음부터 다시 받는다. 요청 제한(429)에 걸리지 않도록
+      # 직전 캐시를 이어 쓰고 달라진 라이브러리만 받는다. Security 워크플로도 이 캐시를 읽는다.
+      - name: Gradle 캐시
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('backend/build.gradle', 'backend/gradle/wrapper/gradle-wrapper.properties', '.github/workflows/ci.yml') }}
+          restore-keys: gradle-
 
       - name: Gradle 실행 권한 설정
         run: chmod +x gradlew
 
       - name: 백엔드 테스트
-        run: ./gradlew test --no-daemon
+        # 테스트만 하면 개발용 라이브러리가 캐시에서 빠져 Security 의 JAR 빌드가 따로 내려받게 되므로 모두 받아 둔다.
+        run: ./gradlew downloadDependencies test --no-daemon
