@@ -61,13 +61,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          # 여기서는 테스트용 라이브러리를 받지 않는다. CI 와 캐시 이름이 같으면 먼저 끝난 이 작업이
-          # 불완전한 캐시를 저장해 CI 가 매번 나머지를 내려받게 되므로, 이 파일을 넣어 이름을 나눈다.
-          cache: gradle
-          cache-dependency-path: |
-            backend/**/*.gradle*
-            backend/**/gradle-wrapper.properties
-            .github/workflows/security.yml
+
+      # CI 가 저장한 캐시를 읽기만 한다. 여기서는 테스트용 라이브러리를 받지 않아, 저장하면 불완전한 캐시가 남는다.
+      - name: Gradle 캐시 불러오기
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('backend/build.gradle', 'backend/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-
 
       # Gradle 잠금 파일이 없으므로 실제로 배포되는 JAR 안의 라이브러리를 검사한다.
       - name: 배포 JAR 빌드

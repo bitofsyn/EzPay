@@ -5,7 +5,7 @@ WORKDIR /app
 RUN echo "rootProject.name = 'backend'" > settings.gradle
 
 # 의존성은 build.gradle 이 바뀔 때만 다시 받도록 소스보다 먼저 내려받아 별도 레이어로 둔다.
-COPY gradlew build.gradle ./
+COPY gradlew build.gradle gradle.properties ./
 COPY gradle ./gradle
 RUN chmod +x gradlew && ./gradlew downloadDependencies --no-daemon
 
