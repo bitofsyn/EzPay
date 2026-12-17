@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@hookform/resolvers": "^3.3.4",
+    "@hookform/resolvers": "^7.0.16",
     "@sentry/react": "^7.100.1",
     "axios": "^1.6.8",
     "dayjs": "^1.11.10",
