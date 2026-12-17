@@ -1,0 +1,9 @@
+.git
+.idea
+.gradle
+.gradle-user-home
+build
+backend
+src/test
+.env*
+.DS_Store

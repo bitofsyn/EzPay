@@ -3,6 +3,18 @@ name: CI
 on:
   push:
     branches: [main]
+    # 앱에 들어가지 않는 파일만 바뀐 push 는 CI 를 돌리지 않는다. CD 는 CI 성공 후에만 실행되므로 배포도 생략된다.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "loadtest/**"
+      - "monitoring/**"
+      - "docker-compose*.yml"
+      - "Jenkinsfile"
+      - "start.sh"
+      - "stop.sh"
+      - "scripts/jenkins-health-check.sh"
+      - ".github/workflows/uptime.yml"
   pull_request:
     branches: [main]
 
@@ -33,7 +45,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: 의존성 설치
-        run: npm ci
+        run: npm ci --prefer-offline --no-audit --no-fund
 
       - name: 코드 검사
         run: npm run lint

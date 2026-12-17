@@ -148,7 +148,7 @@ JWT 키를 한 번에 바꾸면 기존 Access Token이 모두 무효화됩니다
 
 ## CI/CD
 
-Pull Request와 `main` 브랜치 Push 시 GitHub Actions가 프론트엔드 코드 검사·빌드와 백엔드 테스트를 수행합니다. `main` 브랜치의 CI가 성공한 경우에만 운영 환경 배포가 자동으로 시작됩니다.
+Pull Request와 `main` 브랜치 Push 시 GitHub Actions가 프론트엔드 코드 검사·빌드와 백엔드 테스트를 수행합니다. `main` 브랜치의 CI가 성공한 경우에만 운영 환경 배포가 자동으로 시작됩니다. 문서, 부하테스트, 모니터링, 로컬 Compose 설정처럼 앱에 들어가지 않는 파일만 바뀐 Push는 CI와 배포를 모두 건너뜁니다(`ci.yml`의 `paths-ignore`).
 
 ```text
 main Push → CI 성공 ┬→ Cloudflare Workers 프론트엔드 배포

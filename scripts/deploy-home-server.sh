@@ -22,10 +22,11 @@ compose() { docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
 set_tag() { sed -i -E "s#(image: $IMAGE:)[0-9a-f]+#\1$1#" "$COMPOSE_FILE"; grep -q "image: $IMAGE:$1\$" "$COMPOSE_FILE"; }
 
 wait_healthy() {
-  sleep 5
-  for _ in $(seq 1 40); do
+  # 최대 약 200초 기다린다. 기동이 끝나는 즉시 알아채도록 1초 간격으로 확인한다.
+  local deadline=$((SECONDS + 200))
+  while [ "$SECONDS" -lt "$deadline" ]; do
     curl -fs -m 5 "$HEALTH_URL" >/dev/null && return 0
-    sleep 5
+    sleep 1
   done
   return 1
 }
