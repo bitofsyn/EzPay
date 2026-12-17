@@ -41,7 +41,7 @@ public class SseEmitterRegistry {
         return emitter;
     }
 
-    // 프론트엔드(logsApi.ts/metricsApi.ts)는 EventSource.onmessage만 사용하므로
+    // 프론트엔드(eventStream.ts)는 이름 없는 이벤트만 처리하므로
     // 커스텀 이벤트 이름을 지정하지 않고 기본 "message" 이벤트로 전송해야 한다.
     public void broadcast(String channel, Object data) {
         Set<SseEmitter> emitters = channelEmitters.get(channel);

@@ -70,7 +70,7 @@ public class UserNotificationController {
         return ResponseEntity.ok(new CommonResponse<>("success", null, "전체 읽음 처리 성공"));
     }
 
-    // 실시간 스트림 (EventSource, ?token= 으로 인증)
+    // 실시간 스트림 (SSE, Authorization 헤더로 인증)
     @GetMapping("/stream")
     public SseEmitter stream(Authentication authentication) {
         Long userId = resolveUserId(authentication);

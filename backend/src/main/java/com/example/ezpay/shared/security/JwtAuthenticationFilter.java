@@ -67,12 +67,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
 
-        // 3. SSE(EventSource)/WebSocket은 브라우저 제약으로 헤더를 실을 수 없어 쿼리 파라미터(?token=)로 전달받는다.
-        String paramToken = request.getParameter("token");
-        if (paramToken != null && !paramToken.isBlank()) {
-            return paramToken;
-        }
-
+        // 주소(?token=)로는 받지 않는다. 주소는 프록시·접속 로그·브라우저 기록에 남아 토큰이 유출될 수 있다.
         return null;
     }
 }
