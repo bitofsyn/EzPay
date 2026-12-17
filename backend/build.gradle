@@ -82,8 +82,9 @@ dependencies {
     annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:6.12:jpa'
 
     // QueryDSL 자동 생성 클래스 관련 설정
-    annotationProcessor 'jakarta.persistence:jakarta.persistence-api:3.2.0'
-    annotationProcessor 'jakarta.annotation:jakarta.annotation-api:2.1.1'
+    // 버전은 Spring Boot 가 정한다. 직접 적으면 compileOnly 로도 이어져 컴파일과 실행의 JPA 버전이 어긋난다.
+    annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
+    annotationProcessor 'jakarta.annotation:jakarta.annotation-api'
 
     // Lombok
     compileOnly 'org.projectlombok:lombok'
