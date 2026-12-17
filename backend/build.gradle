@@ -22,6 +22,7 @@ ext['flyway.version'] = '11.20.3'
 // Spring Boot 를 올릴 때 기본 버전이 이보다 높아지면 지운다.
 ext['tomcat.version'] = '10.1.63'
 ext['jackson-bom.version'] = '2.21.10'
+ext['postgresql.version'] = '42.7.15'
 
 java {
     toolchain {

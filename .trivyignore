@@ -1,0 +1,7 @@
+# 검토 후 예외로 둔 취약점. 만료일이 지나면 점검이 다시 실패하므로 그때 재검토한다.
+# 둘 다 수정본이 Spring Framework 7(Spring Boot 4)에만 있다.
+
+# XSLT 화면(XsltView)의 경로 처리. EzPay 는 JSON API 만 제공하고 서버 화면을 쓰지 않는다.
+CVE-2026-47884 exp:2027-03-31
+# 서버 화면 조각을 SSE 로 보낼 때의 스트림 손상. EzPay 는 SseEmitter 로 JSON 만 보낸다.
+CVE-2026-47890 exp:2027-03-31

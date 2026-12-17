@@ -77,11 +77,12 @@ jobs:
           scan-ref: backend/build/libs
           scanners: vuln
           severity: CRITICAL,HIGH
-          # 수정본이 나온 것만 막는다. 수정본이 나오면 다음 점검에서 실패로 바뀐다.
+          # 수정본이 나온 것만 막는다. 검토해서 예외로 둔 항목은 .trivyignore 에 이유와 만료일을 적는다.
           ignore-unfixed: true
           exit-code: "1"
 
       - name: Dockerfile 설정
+        if: ${{ !cancelled() }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: config
