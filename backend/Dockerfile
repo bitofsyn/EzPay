@@ -23,6 +23,10 @@ WORKDIR /app
 COPY --from=build /app/extracted/lib ./lib
 COPY --from=build /app/extracted/app.jar ./app.jar
 
+# 앱이 뚫려도 컨테이너 안에서 root 권한을 얻지 못하게 한다.
+RUN useradd --system --no-create-home --shell /usr/sbin/nologin ezpay
+USER ezpay
+
 EXPOSE 8080
 
 ENTRYPOINT ["java", "-jar", "app.jar"]
