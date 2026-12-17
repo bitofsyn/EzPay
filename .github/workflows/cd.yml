@@ -8,8 +8,12 @@ on:
 permissions:
   contents: read
 
+# 운영 배포는 한 번에 하나씩 한다. PR 의 CI 가 끝날 때도 이 워크플로가 (건너뛸 job 만으로) 시작되는데,
+# 같은 그룹에 넣으면 순서를 기다리던 실제 배포를 취소시키므로 실행마다 다른 그룹으로 뺀다.
 concurrency:
-  group: cd-production
+  group: >-
+    cd-${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'
+    && github.event.workflow_run.conclusion == 'success' && 'production' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
