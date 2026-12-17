@@ -129,5 +129,6 @@ Docker Desktop이 필요합니다. 먼저 `backend/.env`, `frontend/.env`, `ai-c
 | [송금 처리량 개선](docs/performance.md) | 부하테스트로 찾은 병목과 개선 전/후 수치 (6.1 → 33.7 TPS 등), 재현 방법 |
 | [모니터링](docs/monitoring.md) | Prometheus·Grafana 대시보드, 경보 규칙, 이메일 알림 설정 |
 | [실행·배포·테스트](docs/operations.md) | 환경 파일과 환경변수, CI/CD, Jenkins, 개별 실행과 테스트 |
+| [보안 점검](docs/security.md) | 자동 점검 구성, 발견한 취약점과 수정 과정 |
 | [주요 API](docs/api.md) | 인증·계좌·송금·알림·관리자 API 목록 |
 | [Flyway](docs/Flyway.md) | 데이터베이스 마이그레이션 |

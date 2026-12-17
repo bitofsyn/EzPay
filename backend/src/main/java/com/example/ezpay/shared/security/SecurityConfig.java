@@ -68,8 +68,7 @@ public class SecurityConfig {
                                 "/users/oauth/*/prepare",
                                 "/users/token/refresh", "/users/logout").permitAll()
                         .requestMatchers("/password-reset/**").permitAll()
-                        // SSE(EventSource)/WebSocket은 헤더 대신 쿼리 파라미터(?token=)로 JWT를 전달받아 인증한다.
-                        // (JwtAuthenticationFilter가 token 파라미터를 인식) → 관리자만 실시간 스트림 구독 가능.
+                        // 실시간 스트림(SSE)도 다른 API와 같이 Authorization 헤더로 인증한다. 관리자만 구독할 수 있다.
                         .requestMatchers("/ws/**").hasRole("ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()

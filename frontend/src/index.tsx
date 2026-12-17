@@ -21,7 +21,7 @@ if (!rootElement) throw new Error("Failed to find the root element");
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+    <BrowserRouter>
       {/* App 전체를 Sentry ErrorBoundary로 감쌈 */}
       <Sentry.ErrorBoundary fallback={<p>예기치 않은 오류가 발생했어요 😢</p>}>
         <App />

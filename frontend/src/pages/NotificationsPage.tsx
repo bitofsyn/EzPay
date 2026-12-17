@@ -13,6 +13,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from "../api/UserAPI";
+import { subscribeEventStream } from "../api/eventStream";
 import { getToken, getUserData } from "../utils/storage";
 import { getRelativeTime } from "../utils/formatters";
 import type {
@@ -48,8 +49,6 @@ const typeConfig: Record<TypeKey, { bg: string; dot: string; icon: ReactNode }> 
     icon: <ShieldAlert size={15} className="text-rose-500" />,
   },
 };
-
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8081";
 
 const NotificationsPage = () => {
   const navigate = useNavigate();
@@ -101,26 +100,20 @@ const NotificationsPage = () => {
 
   // 실시간 구독 (SSE) — 새 알림이 오면 미확인 수 갱신, 첫 페이지면 새로고침
   useEffect(() => {
-    if (!userId) return;
-    const token = getToken();
-    if (!token) return;
+    if (!userId || !getToken()) return;
 
-    const source = new EventSource(
-      `${apiBaseUrl}/user-notifications/stream?token=${encodeURIComponent(token)}`
-    );
-
-    source.onmessage = (event) => {
-      try {
-        const item: UserNotificationItem = JSON.parse(event.data);
-        if (!item || typeof item.notificationId !== "number") return;
-        fetchUnread();
-        if (pageRef.current === 0) fetchPage(0, false);
-      } catch {
-        /* connect 핑 등 JSON이 아닌 메시지는 무시 */
-      }
-    };
-
-    return () => source.close();
+    return subscribeEventStream("/user-notifications/stream", {
+      onMessage: (message) => {
+        try {
+          const item: UserNotificationItem = JSON.parse(message);
+          if (!item || typeof item.notificationId !== "number") return;
+          fetchUnread();
+          if (pageRef.current === 0) fetchPage(0, false);
+        } catch {
+          /* JSON이 아닌 메시지는 무시 */
+        }
+      },
+    });
   }, [userId, fetchPage, fetchUnread]);
 
   const goToPage = (p: number) => {

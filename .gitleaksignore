@@ -1,0 +1,2 @@
+# 테스트 전용 JWT 키. 0x00~0x1F 를 나열한 값으로 실제 비밀이 아니며 운영에서 쓰지 않는다.
+d7cc65d87630c225bec34110be0285ae5e4333b2:backend/src/test/resources/application.properties:generic-api-key:2

@@ -43,6 +43,12 @@ const refreshAccessToken = async (): Promise<string> => {
   return accessToken;
 };
 
+// 동시에 여러 요청이 만료를 만나도 갱신은 한 번만 한다.
+export const refreshAccessTokenOnce = (): Promise<string> => {
+  refreshPromise ??= refreshAccessToken().finally(() => { refreshPromise = null; });
+  return refreshPromise;
+};
+
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
@@ -57,8 +63,7 @@ api.interceptors.response.use(
     }
     config._retry = true;
     try {
-      refreshPromise ??= refreshAccessToken().finally(() => { refreshPromise = null; });
-      const accessToken = await refreshPromise;
+      const accessToken = await refreshAccessTokenOnce();
       config.headers.Authorization = `Bearer ${accessToken}`;
       return api(config);
     } catch (refreshError) {
