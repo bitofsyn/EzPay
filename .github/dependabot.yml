@@ -1,4 +1,5 @@
 # 라이브러리 업데이트 PR. 종류별로 묶어 한 달에 한 번 받는다.
+# 큰 버전(major)은 코드 수정이 필요할 수 있어 자동으로 받지 않고 직접 올린다. 보안 업데이트에는 적용되지 않는다.
 version: 2
 updates:
   - package-ecosystem: gradle
@@ -6,11 +7,19 @@ updates:
     schedule: { interval: monthly }
     groups:
       backend: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # querydsl-apt 가 배포되지 않은 버전이 있어 jpa 와 짝을 맞춰 직접 올린다.
+      - dependency-name: "io.github.openfeign.querydsl:*"
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: monthly }
     groups:
       frontend: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }

@@ -1,5 +1,6 @@
 package com.example.ezpay.modules.user.internal.service;
 
+import com.example.ezpay.modules.demo.DemoAccounts;
 import com.example.ezpay.model.user.Accounts;
 import com.example.ezpay.model.user.LoginHistory;
 import com.example.ezpay.model.user.User;
@@ -107,9 +108,12 @@ public class UserManagementServiceImpl implements UserManagementService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomNotFoundException("사용자를 찾을 수 없습니다: " + userId));
 
+        // 체험 계정은 여러 방문자가 함께 쓰므로 접속 IP 를 남기면 다른 방문자에게 보인다.
+        String visibleIp = DemoAccounts.isDemoEmail(user.getEmail()) ? null : ipAddress;
+
         LoginHistory loginHistory = LoginHistory.builder()
                 .user(user)
-                .ip(ipAddress)
+                .ip(visibleIp)
                 .device(deviceInfo)
                 .build();
 
@@ -118,7 +122,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         // 보안 알림 생성 (실패해도 로그인 기록은 유지)
         try {
             String device = (deviceInfo == null || deviceInfo.isBlank()) ? "알 수 없는 기기" : deviceInfo;
-            String ip = (ipAddress == null || ipAddress.isBlank()) ? "" : " (" + ipAddress + ")";
+            String ip = (visibleIp == null || visibleIp.isBlank()) ? "" : " (" + visibleIp + ")";
             userNotificationService.create(
                     user,
                     UserNotificationCategory.SECURITY,
