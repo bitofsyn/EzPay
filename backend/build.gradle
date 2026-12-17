@@ -78,7 +78,7 @@ dependencies {
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
 
     // QueryDSL. 원본(com.querydsl)은 유지보수가 끝나 orderBy HQL 삽입(CVE-2024-49203)이 고쳐지지 않아 OpenFeign 포크를 쓴다.
-    implementation 'io.github.openfeign.querydsl:querydsl-jpa:6.12'
+    implementation 'io.github.openfeign.querydsl:querydsl-jpa:7.8.2'
     annotationProcessor 'io.github.openfeign.querydsl:querydsl-apt:6.12:jpa'
 
     // QueryDSL 자동 생성 클래스 관련 설정
