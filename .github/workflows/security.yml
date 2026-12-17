@@ -1,0 +1,129 @@
+name: Security
+
+# 코드, 라이브러리, 비밀값, 이미지 설정을 자동으로 점검한다. 기준과 처리 기록은 docs/security.md.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # 코드가 그대로여도 새 취약점은 계속 공개되므로 매주 월요일 09:23(KST)에 다시 점검한다.
+    - cron: "23 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: 코드 (CodeQL ${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, javascript-typescript, python, actions]
+
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v5
+
+      # 보안 도구가 공격 경로가 되지 않도록 외부 액션은 태그 대신 커밋 SHA 로 고정한다.
+      - name: CodeQL 준비
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: CodeQL 분석
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  backend-dependencies:
+    name: 백엔드 라이브러리·이미지 설정 (Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v5
+
+      - name: Java 설정
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      # Gradle 잠금 파일이 없으므로 실제로 배포되는 JAR 안의 라이브러리를 검사한다.
+      - name: 배포 JAR 빌드
+        working-directory: backend
+        run: |
+          chmod +x gradlew
+          ./gradlew bootJar --no-daemon
+
+      - name: 라이브러리 취약점
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: rootfs
+          scan-ref: backend/build/libs
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          # 수정본이 나온 것만 막는다. 수정본이 나오면 다음 점검에서 실패로 바뀐다.
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Dockerfile 설정
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: backend
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+
+  frontend-dependencies:
+    name: 프런트엔드 라이브러리 (npm audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v5
+
+      - name: Node.js 설정
+        uses: actions/setup-node@v5
+        with:
+          node-version: 20
+
+      - name: 높음 이상 취약점
+        run: npm audit --audit-level=high
+
+  secrets:
+    name: 비밀값 노출 (Gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: 전체 커밋 기록 체크아웃
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Actions 로그는 공개되므로 찾은 값은 --redact 로 가린다.
+      - name: 커밋 기록 검사
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --verbose --no-banner
