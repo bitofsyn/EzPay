@@ -84,11 +84,12 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('backend/build.gradle', 'backend/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ hashFiles('backend/build.gradle', 'backend/gradle/wrapper/gradle-wrapper.properties', '.github/workflows/ci.yml') }}
           restore-keys: gradle-
 
       - name: Gradle 실행 권한 설정
         run: chmod +x gradlew
 
       - name: 백엔드 테스트
-        run: ./gradlew test --no-daemon
+        # 테스트만 하면 개발용 라이브러리가 캐시에서 빠져 Security 의 JAR 빌드가 따로 내려받게 되므로 모두 받아 둔다.
+        run: ./gradlew downloadDependencies test --no-daemon

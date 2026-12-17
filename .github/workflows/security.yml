@@ -69,7 +69,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('backend/build.gradle', 'backend/gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-${{ hashFiles('backend/build.gradle', 'backend/gradle/wrapper/gradle-wrapper.properties', '.github/workflows/ci.yml') }}
           restore-keys: gradle-
 
       # Gradle 잠금 파일이 없으므로 실제로 배포되는 JAR 안의 라이브러리를 검사한다.
