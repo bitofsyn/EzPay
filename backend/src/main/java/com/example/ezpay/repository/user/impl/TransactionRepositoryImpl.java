@@ -72,7 +72,7 @@ public class TransactionRepositoryImpl implements TransactionRepositoryCustom {
         Timestamp end = Timestamp.from(today.plusDays(1).atStartOfDay(ZoneId.of("Asia/Seoul")).toInstant());
 
         return queryFactory
-                .select(transaction.amount.sum())
+                .select(transaction.amount.sumAggregate())
                 .from(transaction)
                 .where(transaction.senderAccount.accountId.eq(senderAccountId)
                         .and(transaction.status.eq(TransactionStatus.SUCCESS))
@@ -102,14 +102,14 @@ public class TransactionRepositoryImpl implements TransactionRepositoryCustom {
                 .select(com.querydsl.core.types.Projections.constructor(
                         SpendingSummaryDto.class,
                         transaction.category.coalesce("미분류"),
-                        transaction.amount.sum()))
+                        transaction.amount.sumAggregate()))
                 .from(transaction)
                 .where(transaction.senderAccount.user.userId.eq(userId)
                         .and(transaction.status.eq(TransactionStatus.SUCCESS))
                         .and(transaction.transactionDate.goe(start))
                         .and(transaction.transactionDate.lt(end)))
                 .groupBy(transaction.category)
-                .orderBy(transaction.amount.sum().desc())
+                .orderBy(transaction.amount.sumAggregate().desc())
                 .fetch();
     }
 
