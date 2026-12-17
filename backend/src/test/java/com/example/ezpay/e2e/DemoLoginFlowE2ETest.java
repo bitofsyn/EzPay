@@ -106,6 +106,32 @@ class DemoLoginFlowE2ETest {
     }
 
     @Test
+    void sharedDemoAccountDoesNotShowVisitorIpToOtherVisitors() throws Exception {
+        JsonNode demo = read(mockMvc.perform(post("/users/demo/login").header("X-Forwarded-For", "203.0.113.7"))
+                .andReturn()).path("data");
+        assertThat(loginTraces(demo)).contains("로그인 알림").doesNotContain("203.0.113.7");
+
+        // 실회원은 본인만 보므로 접속 IP 를 그대로 확인할 수 있어야 한다.
+        String email = "real-" + UUID.randomUUID() + "@ezpay.test";
+        register(email);
+        JsonNode real = read(mockMvc.perform(post("/users/login").header("X-Forwarded-For", "203.0.113.7")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email": "%s", "password": "Password1!"}
+                                """.formatted(email)))
+                .andReturn()).path("data");
+        assertThat(loginTraces(real)).contains("203.0.113.7");
+    }
+
+    private String loginTraces(JsonNode login) throws Exception {
+        String auth = bearer(login.path("token").asText());
+        return read(mockMvc.perform(get("/user-notifications").header("Authorization", auth))
+                .andExpect(status().isOk()).andReturn()).toString()
+                + read(mockMvc.perform(get("/users/{id}/login-history", login.path("userId").asLong())
+                .header("Authorization", auth)).andExpect(status().isOk()).andReturn());
+    }
+
+    @Test
     void demoAccountCannotSignInWithPasswordOrResetItsPassword() throws Exception {
         mockMvc.perform(post("/users/login")
                         .contentType(MediaType.APPLICATION_JSON)
