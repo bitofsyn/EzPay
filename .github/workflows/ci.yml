@@ -75,7 +75,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          # 캐시 이름은 아래 파일들의 해시다. 이 파일을 넣어 Security 워크플로와 이름이 겹치지 않게 한다.
           cache: gradle
+          cache-dependency-path: |
+            backend/**/*.gradle*
+            backend/**/gradle-wrapper.properties
+            .github/workflows/ci.yml
 
       - name: Gradle 실행 권한 설정
         run: chmod +x gradlew
