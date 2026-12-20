@@ -26,6 +26,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     environment: production
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
@@ -69,6 +70,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     environment: production
+    timeout-minutes: 5
 
     steps:
       - name: Render 배포 요청
