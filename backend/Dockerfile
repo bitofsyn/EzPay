@@ -1,5 +1,5 @@
 # 1. 빌드 단계
-FROM eclipse-temurin:17-jdk-jammy AS build
+FROM eclipse-temurin:25-jdk-jammy AS build
 WORKDIR /app
 
 RUN echo "rootProject.name = 'backend'" > settings.gradle
@@ -17,7 +17,7 @@ RUN ./gradlew bootJar --no-daemon
 RUN java -Djarmode=tools -jar build/libs/app.jar extract --destination extracted
 
 # 2. 실행 단계 (컴파일러가 필요 없으므로 JRE 를 쓴다)
-FROM eclipse-temurin:17-jre-jammy
+FROM eclipse-temurin:25-jre-jammy
 WORKDIR /app
 
 COPY --from=build /app/extracted/lib ./lib
