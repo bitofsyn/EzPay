@@ -31,16 +31,19 @@ jobs:
   frontend:
     name: Frontend
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
 
     steps:
       - name: 저장소 체크아웃
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Node.js 설정
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
           cache: npm
@@ -62,16 +65,19 @@ jobs:
   backend:
     name: Backend
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
 
     steps:
       - name: 저장소 체크아웃
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Java 설정
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
@@ -79,7 +85,7 @@ jobs:
       # setup-java 의 캐시는 빌드 설정이 조금만 바뀌어도 처음부터 다시 받는다. 요청 제한(429)에 걸리지 않도록
       # 직전 캐시를 이어 쓰고 달라진 라이브러리만 받는다. Security 워크플로도 이 캐시를 읽는다.
       - name: Gradle 캐시
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
