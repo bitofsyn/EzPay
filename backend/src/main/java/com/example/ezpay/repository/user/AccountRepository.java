@@ -17,11 +17,14 @@ import java.util.Optional;
 public interface AccountRepository extends JpaRepository<Accounts, Long> {
     boolean existsByAccountNumber(String accountNumber);
     // 대시보드가 Accounts 엔티티를 그대로 직렬화하며 ownerName(user.name)을 읽으므로 소유자를 함께 조회한다.
+    // 정렬 기준이 없으면 PostgreSQL 은 잔액이 바뀐 계좌를 뒤로 돌려준다. 대표 계좌 먼저, 나머지는 만든 순서로 고정한다.
     @EntityGraph(attributePaths = "user")
-    List<Accounts> findByUserUserId(Long userId); // 특정 사용자의 계좌 조회
+    @Query("select a from Accounts a where a.user.userId = :userId order by a.isMain desc, a.accountId asc")
+    List<Accounts> findByUserUserId(@Param("userId") Long userId); // 특정 사용자의 계좌 조회
     Optional<Accounts> findByAccountNumber(String accountNumber);
 
-    List<Accounts> findByUser(User user);
+    @Query("select a from Accounts a where a.user = :user order by a.isMain desc, a.accountId asc")
+    List<Accounts> findByUser(@Param("user") User user);
 
     // 관리자 대시보드 통계용: 소유자 이메일이 패턴(체험 계정 도메인)에 맞는 계좌는 세지 않는다.
     @Query("select count(a) from Accounts a where lower(a.user.email) not like :emailPattern")
