@@ -2,7 +2,7 @@ package com.example.ezpay.modules.kafka.service;
 
 import com.example.ezpay.modules.kafka.entity.FailedEventLog;
 import com.example.ezpay.modules.kafka.repository.FailedEventLogRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Test;
 

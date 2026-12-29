@@ -8,7 +8,7 @@ import com.example.ezpay.shared.messaging.config.KafkaConfig;
 import com.example.ezpay.shared.messaging.events.RiskDetectionEvent;
 import com.example.ezpay.shared.messaging.events.SystemLogEvent;
 import com.example.ezpay.shared.messaging.events.TransferEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
