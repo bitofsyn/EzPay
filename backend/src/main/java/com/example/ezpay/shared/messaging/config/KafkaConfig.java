@@ -18,8 +18,7 @@ import org.springframework.kafka.listener.ContainerProperties;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
-import org.springframework.kafka.support.serializer.JsonDeserializer;
-import org.springframework.kafka.support.serializer.JsonSerializer;
+import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
 import org.springframework.util.backoff.FixedBackOff;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -108,7 +107,7 @@ public class KafkaConfig {
         Map<String, Object> configProps = new HashMap<>();
         configProps.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
         configProps.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-        configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
+        configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaJsonSerializer.class);
         // 트랜잭셔널 프로듀서 대신 멱등 프로듀서를 쓴다.
         // - 송금 발행은 메시지 1건이라 Kafka 트랜잭션이 보장해 줄 원자성이 없고, DB 와 묶이지도 않는다.
         // - 트랜잭셔널 모드는 동시 요청마다 프로듀서를 새로 만들고 InitProducerId/EndTxn 왕복을 더해
@@ -142,7 +141,7 @@ public class KafkaConfig {
         Map<String, Object> configProps = new HashMap<>();
         configProps.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
         configProps.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
-        configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
+        configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaJsonSerializer.class);
         DefaultKafkaProducerFactory<String, Object> factory = new DefaultKafkaProducerFactory<>(configProps);
         factory.addListener(new MicrometerProducerListener<>(meterRegistry));
         return factory;
@@ -169,16 +168,26 @@ public class KafkaConfig {
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         // ErrorHandlingDeserializer로 감싸 역직렬화 실패(헤더 없는/깨진 메시지)가
         // 컨슈머를 무한 재시도로 막지 않고 에러 핸들러(→ DLT)로 흘러가도록 한다.
-        props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
-        props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
-        props.put(ErrorHandlingDeserializer.KEY_DESERIALIZER_CLASS, StringDeserializer.class);
-        props.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, JsonDeserializer.class);
-        props.put(JsonDeserializer.TRUSTED_PACKAGES, "*");
-
-        DefaultKafkaConsumerFactory<String, Object> factory = new DefaultKafkaConsumerFactory<>(props);
+        DefaultKafkaConsumerFactory<String, Object> factory = new DefaultKafkaConsumerFactory<>(props,
+                new ErrorHandlingDeserializer<>(new StringDeserializer()),
+                new ErrorHandlingDeserializer<>(jsonDeserializer()));
         // 컨슈머 lag·fetch 지표(kafka_consumer_*)를 Micrometer로 내보낸다.
         factory.addListener(new MicrometerConsumerListener<>(meterRegistry));
         return factory;
+    }
+
+    /**
+     * 메시지를 Spring Boot 3(Jackson 2) 때와 같은 규칙으로 읽는다. 타입은 __TypeId__ 헤더로만 정하므로
+     * 헤더가 없는 메시지는 실패해 에러 핸들러(DLT)로 넘어간다.
+     *
+     * <p>Jackson 3 기본값으로는 값이 빠진 기본형 필드(boolean, long)에서 실패한다. 이전에는 기본값으로 채웠으므로,
+     * 필드가 적은 예전 메시지나 다른 서비스가 보낸 메시지가 DLT 로 빠지지 않게 같은 규칙을 유지한다.
+     */
+    static JacksonJsonDeserializer<Object> jsonDeserializer() {
+        JacksonJsonDeserializer<Object> deserializer =
+                new JacksonJsonDeserializer<>(KafkaJsonSerializer.jackson2CompatibleMapper());
+        deserializer.trustedPackages("*");
+        return deserializer;
     }
 
     /*

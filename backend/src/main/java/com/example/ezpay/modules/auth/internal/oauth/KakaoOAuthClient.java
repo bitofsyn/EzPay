@@ -3,7 +3,7 @@ package com.example.ezpay.modules.auth.internal.oauth;
 import com.example.ezpay.modules.auth.config.OAuthProperties;
 import com.example.ezpay.shared.common.enums.AuthProvider;
 import com.example.ezpay.shared.exception.OAuthAuthenticationException;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;

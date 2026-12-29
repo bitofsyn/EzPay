@@ -5,7 +5,8 @@ import com.example.ezpay.modules.kafka.entity.FailedEventLog;
 import com.example.ezpay.modules.kafka.entity.FailedEventStatus;
 import com.example.ezpay.modules.kafka.repository.FailedEventLogRepository;
 import com.example.ezpay.shared.messaging.events.TransferEvent;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.core.KafkaTemplate;
 
@@ -27,7 +28,7 @@ class FailedEventRetryServiceTest {
         FailedEventLogRepository repository = mock(FailedEventLogRepository.class);
         @SuppressWarnings("unchecked")
         KafkaTemplate<String, Object> kafkaTemplate = mock(KafkaTemplate.class);
-        ObjectMapper objectMapper = new ObjectMapper();
+        ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
         TransferEvent event = new TransferEvent(
                 "request-1", 1L, 2L, new BigDecimal("1000"), "memo", "식비", false);
         FailedEventLog failedEvent = FailedEventLog.builder()
@@ -61,7 +62,7 @@ class FailedEventRetryServiceTest {
                 .build();
         when(repository.findById(2L)).thenReturn(Optional.of(failedEvent));
         FailedEventRetryService service = new FailedEventRetryService(
-                repository, new ObjectMapper(), kafkaTemplate);
+                repository, JsonMapper.builderWithJackson2Defaults().build(), kafkaTemplate);
 
         FailedEventInfo result = service.retry(2L);
 

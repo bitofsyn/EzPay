@@ -45,7 +45,7 @@ class KafkaDeadLetterIntegrationTest {
     @Test
     void malformedTransferEventIsPublishedToDeadLetterTopic() throws Exception {
         Map<String, Object> consumerProps = KafkaTestUtils.consumerProps(
-                "dlt-integration-test", "true", embeddedKafka);
+                embeddedKafka, "dlt-integration-test", true);
         Consumer<String, String> dltConsumer = new DefaultKafkaConsumerFactory<>(
                 consumerProps, new StringDeserializer(), new StringDeserializer()).createConsumer();
         embeddedKafka.consumeFromAnEmbeddedTopic(dltConsumer, "transfer-events.DLT");

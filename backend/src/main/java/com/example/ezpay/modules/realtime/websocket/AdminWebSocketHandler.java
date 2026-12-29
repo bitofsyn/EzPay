@@ -1,7 +1,9 @@
 package com.example.ezpay.modules.realtime.websocket;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
@@ -22,7 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class AdminWebSocketHandler extends TextWebSocketHandler {
 
-    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+    // Jackson 3 은 기본값이 여럿 바뀌었다. 기존 클라이언트가 받던 형식(시각은 배열)을 유지하도록 Jackson 2 기본값을 쓴다.
+    private final ObjectMapper objectMapper = JsonMapper.builderWithJackson2Defaults().build();
     private final Set<WebSocketSession> sessions = ConcurrentHashMap.newKeySet();
 
     @Override
@@ -66,7 +69,7 @@ public class AdminWebSocketHandler extends TextWebSocketHandler {
         String payload;
         try {
             payload = objectMapper.writeValueAsString(message);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             log.error("WebSocket 메시지 직렬화 실패: {}", e.getMessage());
             return;
         }

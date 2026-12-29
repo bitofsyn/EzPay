@@ -2,8 +2,8 @@ package com.example.ezpay.modules.kafka.service;
 
 import com.example.ezpay.modules.kafka.entity.FailedEventLog;
 import com.example.ezpay.modules.kafka.repository.FailedEventLogRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -41,7 +41,7 @@ public class FailedEventLogService {
         }
         try {
             return objectMapper.writeValueAsString(payload);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Could not serialize Kafka message payload to JSON string.", e);
             return "Payload serialization failed: " + payload.toString();
         }
