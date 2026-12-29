@@ -96,7 +96,7 @@ flowchart LR
 
 | 영역 | 기술 |
 |---|---|
-| Backend | Java 17, Spring Boot 3.4, Spring Security, Spring Data JPA, QueryDSL |
+| Backend | Java 17, Spring Boot 4.2, Spring Security, Spring Data JPA, QueryDSL |
 | Frontend | React 18, TypeScript, Vite, Tailwind CSS, Recharts |
 | AI Server | Python, FastAPI, scikit-learn, Pydantic, MLflow |
 | Database | PostgreSQL, H2, Flyway |
