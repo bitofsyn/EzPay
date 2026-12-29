@@ -34,7 +34,8 @@ class ApiJsonFormatTest {
     @Autowired ObjectMapper objectMapper;
 
     public static class Sample {
-        public Timestamp ts = Timestamp.valueOf("2026-12-29 09:05:07.123");
+        // 서버 시간대와 무관하게 같은 순간을 가리키도록 Instant 로 만든다(CI 는 UTC, 응답은 Asia/Seoul 로 쓴다).
+        public Timestamp ts = Timestamp.from(Instant.parse("2026-12-29T00:05:07.123Z"));
         public Instant instant = Instant.parse("2026-12-29T00:05:07.123456Z");
         public LocalDate date = LocalDate.of(2026, 12, 29);
         public LocalDateTime ldt = LocalDateTime.of(2026, 12, 29, 9, 5, 7, 123456789);
