@@ -54,7 +54,7 @@ dependencies {
     // Kafka 관련 라이브러리
     implementation 'org.springframework.boot:spring-boot-starter-kafka'
     constraints {
-        runtimeOnly('org.xerial.snappy:snappy-java:1.1.10.12') { because '1.1.10.8 이하 힙 버퍼 오버플로(CVE-2026-93451)' }
+        runtimeOnly('org.xerial.snappy:snappy-java:1.1.10.13') { because '1.1.10.8 이하 힙 버퍼 오버플로(CVE-2026-93451)' }
         runtimeOnly('at.yawk.lz4:lz4-java:1.16.0') { because '임시 폴더의 네이티브 라이브러리 바꿔치기(CVE-2026-106451)' }
     }
 
